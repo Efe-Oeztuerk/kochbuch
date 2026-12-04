@@ -9,9 +9,9 @@ Persönliches Kochbuch im Browser: Rezepte als Links (TikTok, Instagram, YouTube
 - `supabase/functions/`
   - `signup` – Registrierung mit Einladungscode (Secret `INVITE_CODE`), ohne Bestätigungs-Mail
   - `link-info` – holt Beschreibung + Vorschaubild (TikTok/YouTube oEmbed) und Rezepte aus Websites (JSON-LD)
-  - `extract` – KI-Erkennung über die Claude API (Secret `ANTHROPIC_API_KEY`, optional `ANTHROPIC_MODEL`)
+  - `extract` – KI-Erkennung: Google Gemini im kostenlosen Tarif (Secret `GEMINI_API_KEY`, optional `GEMINI_MODEL`) liest Beschreibung, Bilder, Website-Text, YouTube-Videos und hochgeladene Videos inkl. Ton; alternativ Claude (`ANTHROPIC_API_KEY`)
 - `manifest.webmanifest` + `sw.js` – installierbar als App; auf Android erscheint das Kochbuch im Teilen-Menü
 
 ## Secrets in Supabase (Edge Functions → Secrets)
 - `INVITE_CODE` – Code, den neue Nutzer bei der Registrierung brauchen
-- `ANTHROPIC_API_KEY` – für die KI-Erkennung (ohne Schlüssel funktioniert alles außer „Rezept erkennen“)
+- `GEMINI_API_KEY` – kostenloser Schlüssel von aistudio.google.com für die KI-Erkennung (ohne Schlüssel funktioniert alles außer „Rezept erkennen“)
