@@ -1,0 +1,131 @@
+// Holt zu einem Link: Beschreibung (Caption), Titel, Vorschaubild und – bei Rezept-Websites – das strukturierte Rezept (JSON-LD).
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+
+async function get(url: string, ms = 9000) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "de-DE,de;q=0.9,en;q=0.8" }, signal: ctl.signal, redirect: "follow" });
+  } finally { clearTimeout(t); }
+}
+const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n));
+const meta = (html: string, prop: string) => {
+  const re = new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]*content=["']([^"']*)["']|<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${prop}["']`, "i");
+  const m = html.match(re);
+  return m ? decode(m[1] ?? m[2] ?? "") : "";
+};
+
+// deno-lint-ignore no-explicit-any
+function findRecipe(node: any): any {
+  if (!node || typeof node !== "object") return null;
+  if (Array.isArray(node)) { for (const n of node) { const r = findRecipe(n); if (r) return r; } return null; }
+  const t = node["@type"];
+  if (t === "Recipe" || (Array.isArray(t) && t.includes("Recipe"))) return node;
+  if (node["@graph"]) return findRecipe(node["@graph"]);
+  return null;
+}
+// deno-lint-ignore no-explicit-any
+function steps(ins: any): string[] {
+  if (!ins) return [];
+  if (typeof ins === "string") return ins.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+  if (Array.isArray(ins)) return ins.flatMap(steps);
+  if (ins.itemListElement) return steps(ins.itemListElement);
+  if (ins.text) return [decode(String(ins.text)).replace(/<[^>]+>/g, "").trim()];
+  return [];
+}
+function recipeFrom(html: string) {
+  const blocks = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)];
+  for (const b of blocks) {
+    try {
+      const r = findRecipe(JSON.parse(b[1].trim()));
+      if (r) {
+        const y = Array.isArray(r.recipeYield) ? r.recipeYield[0] : r.recipeYield;
+        const portions = parseInt(String(y ?? "").match(/\d+/)?.[0] ?? "") || null;
+        return {
+          title: r.name ? decode(String(r.name)) : null,
+          portions,
+          ingredients: (r.recipeIngredient || r.ingredients || []).map((x: unknown) => decode(String(x)).replace(/<[^>]+>/g, "").trim()).filter(Boolean),
+          steps: steps(r.recipeInstructions),
+          image: Array.isArray(r.image) ? (typeof r.image[0] === "string" ? r.image[0] : r.image[0]?.url) : (typeof r.image === "string" ? r.image : r.image?.url),
+        };
+      }
+    } catch (_) { /* ungültiges JSON-LD überspringen */ }
+  }
+  return null;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return json({ error: "Bitte anmelden." }, 401);
+
+  let url = "";
+  try { url = String((await req.json()).url || "").trim(); } catch (_) { /* */ }
+  let u: URL;
+  try { u = new URL(url); } catch (_) { return json({ error: "Ungültiger Link" }, 400); }
+  if (u.protocol !== "https:") return json({ error: "Nur https-Links" }, 400);
+  const host = u.hostname.toLowerCase();
+
+  const out: Record<string, unknown> = {};
+  let thumbUrl = "";
+  try {
+    if (/(^|\.)tiktok\.com$/.test(host)) {
+      const r = await get(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`);
+      if (r.ok) { const d = await r.json(); out.caption = d.title || ""; out.author = d.author_name || ""; thumbUrl = d.thumbnail_url || ""; }
+      else out.blocked = true;
+    } else if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) {
+      const r = await get(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`);
+      if (r.ok) { const d = await r.json(); out.title = d.title || ""; out.author = d.author_name || ""; thumbUrl = d.thumbnail_url || ""; }
+      const p = await get(url);
+      if (p.ok) {
+        const html = await p.text();
+        const m = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
+        if (m) { try { out.caption = JSON.parse(`"${m[1]}"`); } catch (_) { /* */ } }
+      }
+    } else {
+      const r = await get(url);
+      if (!r.ok) out.blocked = true;
+      else {
+        const html = (await r.text()).slice(0, 3_000_000);
+        const rc = recipeFrom(html);
+        if (rc) { out.recipe = rc; out.title = rc.title; if (rc.image) thumbUrl = rc.image; }
+        out.title = out.title || meta(html, "og:title") || (html.match(/<title[^>]*>([^<]*)/i)?.[1] ?? "").trim();
+        const desc = meta(html, "og:description") || meta(html, "description");
+        if (desc) out.caption = desc;
+        thumbUrl = thumbUrl || meta(html, "og:image");
+        if (/instagram\.com$/.test(host) && !desc) out.blocked = true;
+      }
+    }
+  } catch (_e) { out.blocked = true; }
+
+  // Vorschaubild in den eigenen Storage-Ordner kopieren (Links von TikTok & Co. laufen sonst ab).
+  if (thumbUrl && /^https:\/\//i.test(thumbUrl)) {
+    try {
+      const r = await get(thumbUrl, 8000);
+      const type = (r.headers.get("content-type") || "").split(";")[0];
+      if (r.ok && /^image\/(jpeg|png|webp|gif)$/.test(type)) {
+        const buf = new Uint8Array(await r.arrayBuffer());
+        if (buf.byteLength < 6_000_000) {
+          const ext = type.split("/")[1].replace("jpeg", "jpg");
+          const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+          const { error } = await sb.storage.from("media").upload(path, buf, { contentType: type });
+          if (!error) out.thumb = path;
+        }
+      }
+    } catch (_) { /* Vorschaubild ist optional */ }
+  }
+  if (typeof out.caption === "string") out.caption = (out.caption as string).slice(0, 12000);
+  return json(out);
+});
