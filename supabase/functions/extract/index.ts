@@ -38,6 +38,68 @@ const b64 = (buf: Uint8Array) => {
   return btoa(s);
 };
 
+async function get(url: string, ms = 9000) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "de-DE,de;q=0.9,en;q=0.8" }, signal: ctl.signal, redirect: "follow" });
+  } finally { clearTimeout(t); }
+}
+const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n));
+// Kurzlinks (vm.tiktok.com, instagr.am …) auf die echte Adresse auflösen
+async function resolve(url: string) {
+  try { const r = await get(url, 8000); return r.url || url; } catch (_) { return url; }
+}
+// TikTok über tikwm.com (kostenlos, ohne Schlüssel)
+async function tikwm(url: string) {
+  try {
+    const r = await get(`https://www.tikwm.com/api/?hd=0&url=${encodeURIComponent(url)}`, 10000);
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (d.code !== 0 || !d.data) return null;
+    const abs = (u: string) => !u ? "" : u.startsWith("http") ? u : `https://www.tikwm.com${u}`;
+    return { title: String(d.data.title || ""), author: String(d.data.author?.nickname || ""), cover: abs(d.data.origin_cover || d.data.cover), play: abs(d.data.play) };
+  } catch (_) { return null; }
+}
+// Instagram: öffentliche Einbett-Seite enthält Beschreibung, Bild und oft die Video-Adresse
+async function instagram(url: string) {
+  try {
+    const full = await resolve(url);
+    const code = full.match(/instagram\.com\/(?:[^/]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/)?.[1];
+    if (!code) return null;
+    const r = await get(`https://www.instagram.com/p/${code}/embed/captioned/`, 10000);
+    if (!r.ok) return null;
+    const html = await r.text();
+    let caption = "";
+    const cm = html.match(/<div class="Caption"[^>]*>([\s\S]*?)<div class="CaptionComments"/);
+    if (cm) caption = decode(cm[1].replace(/<br\s*\/?>/gi, "\n").replace(/<a[^>]*class="CaptionUsername"[^>]*>[\s\S]*?<\/a>/, "").replace(/<[^>]+>/g, "")).trim();
+    const clean = (v: string) => decode(v.replace(/\\u0026/g, "&").replace(/\\\//g, "/").replace(/\\/g, ""));
+    const vm = html.match(/video_url\\*":\\*"(https:.*?)\\*"/);
+    const im = html.match(/class="EmbeddedMediaImage"[^>]*src="([^"]+)"/) || html.match(/display_url\\*":\\*"(https:.*?)\\*"/);
+    let video = vm ? clean(vm[1]) : "";
+    const image = im ? clean(im[1]) : "";
+    if (video && !/^https:\/\//.test(video)) video = "";
+    return { caption, image, video };
+  } catch (_) { return null; }
+}
+
+
+async function remoteVideo(url: string) {
+  let src = "";
+  if (/tiktok\.com/i.test(url)) src = (await tikwm(url))?.play || "";
+  else if (/instagram\.com|instagr\.am/i.test(url)) src = (await instagram(url))?.video || "";
+  if (!src) return null;
+  try {
+    const r = await get(src, 25000);
+    if (!r.ok) return null;
+    const len = Number(r.headers.get("content-length") || 0);
+    if (len > 40_000_000) return null;
+    const buf = new Uint8Array(await r.arrayBuffer());
+    if (buf.byteLength > 40_000_000 || buf.byteLength < 10_000) return null;
+    return { mime: "video/mp4", data: b64(buf) };
+  } catch (_) { return null; }
+}
+
 async function pageText(url: string) {
   try {
     const r = await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "de-DE,de;q=0.9" } });
@@ -80,6 +142,7 @@ Deno.serve(async (req) => {
       video = { mime: data.type || "video/mp4", data: b64(new Uint8Array(await data.arrayBuffer())) };
     }
   }
+  if (gemini && !video && social) video = await remoteVideo(url);
   if (!caption && !images.length && !page && !youtube && !video) return json({ error: "Nichts zum Lesen" }, 400);
 
   const text = prompt({ caption, page, title: String(body.title || "").slice(0, 200), frames: !!body.frames, video: !!video, youtube: !!youtube });

@@ -307,8 +307,8 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
  <svg class="logo" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6h14a5 5 0 0 1 5 5v15H11a5 5 0 0 1-5-5z"/><path d="M6 21a5 5 0 0 1 5-5h14"/><path d="M12 9v4M15 9v4M18 9v4"/></svg>
  <h2 id="aT">Willkommen zurück</h2><p id="aP">Melde dich an, um deine Rezepte zu sehen.</p>
  <label class="fld" id="aNameF" hidden><span>Dein Name</span><input class="inp" id="aName" autocomplete="name"></label>
- <label class="fld"><span>E-Mail</span><input class="inp" id="aMail" type="email" autocomplete="email" required></label>
- <label class="fld"><span>Passwort</span><input class="inp" id="aPw" type="password" autocomplete="current-password" minlength="8" required><small id="aPwH" hidden>Mindestens 8 Zeichen</small></label>
+ <label class="fld"><span>Benutzername</span><input class="inp" id="aMail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="z. B. mama" required></label>
+ <label class="fld"><span>Passwort</span><input class="inp" id="aPw" type="password" autocomplete="current-password" minlength="6" required><small id="aPwH" hidden>Mindestens 6 Zeichen. Du bleibst danach auf diesem Gerät angemeldet.</small></label>
  <label class="fld" id="aCodeF" hidden><span>Einladungscode</span><input class="inp" id="aCode" autocomplete="off"><small>Bekommst du von der Person, die dich eingeladen hat.</small></label>
  <div class="aerr" id="aErr" role="alert"></div>
  <button class="btn pri" id="aGo">Anmelden</button>
@@ -389,7 +389,7 @@ async function init(){
 }
 async function onLogin(u){
  S.user=u;$('#auth').hidden=true;document.body.style.overflow='';
- $('#acct').textContent='Angemeldet als '+(u.user_metadata?.name||u.email)+' ('+u.email+'). Deine Rezepte sind privat – nur du siehst sie.';
+ const un=(u.email||'').endsWith('@nutzer.kochbuch.app')?u.email.split('@')[0]:u.email;$('#acct').textContent='Angemeldet als '+(u.user_metadata?.name||un)+' ('+un+'). Deine Rezepte sind privat – nur du siehst sie.';
  setStatus('Lade deine Rezepte …');
  const [r,st]=await Promise.all([sb.from('recipes').select('id,data'),sb.from('settings').select('data').maybeSingle()]);
  if(r.error||st.error){setStatus('Rezepte konnten nicht geladen werden – bitte Seite neu laden.');return}
@@ -405,14 +405,15 @@ function setReg(v){reg=v;$('#aT').textContent=v?'Konto erstellen':'Willkommen zu
  $('#aNameF').hidden=!v;$('#aCodeF').hidden=!v||!CFG.invite;$('#aPwH').hidden=!v;$('#aPw').autocomplete=v?'new-password':'current-password';$('#aGo').textContent=v?'Registrieren':'Anmelden';$('#aSw').textContent=v?'Schon ein Konto? Anmelden':'Noch kein Konto? Registrieren';$('#aErr').textContent=''}
 $('#aSw').onclick=()=>setReg(!reg);
 $('#aform').addEventListener('submit',async e=>{e.preventDefault();const err=$('#aErr'),go=$('#aGo');
- const email=$('#aMail').value.trim(),pw=$('#aPw').value;
- if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){err.textContent='Bitte eine gültige E-Mail eingeben.';return}
- if(pw.length<8){err.textContent='Das Passwort braucht mindestens 8 Zeichen.';return}
+ const login=$('#aMail').value.trim().toLowerCase(),pw=$('#aPw').value;
+ const email=login.includes('@')?login:login+'@nutzer.kochbuch.app';
+ if(!login.includes('@')&&!/^[a-z0-9._-]{3,30}$/.test(login)){err.textContent='Benutzername: 3–30 Zeichen, nur Buchstaben, Zahlen, Punkt oder Strich, keine Leerzeichen.';return}
+ if(pw.length<6){err.textContent='Das Passwort braucht mindestens 6 Zeichen.';return}
  go.disabled=true;err.textContent='';
  try{
-  if(reg)await fn('signup',{email,password:pw,name:$('#aName').value.trim(),code:$('#aCode').value.trim()});
+  if(reg)await fn('signup',{...(login.includes('@')?{email:login}:{username:login}),password:pw,name:$('#aName').value.trim(),code:$('#aCode').value.trim()});
   const {data,error}=await sb.auth.signInWithPassword({email,password:pw});
-  if(error)throw new Error(/invalid/i.test(error.message)?'E-Mail oder Passwort stimmt nicht.':error.message);
+  if(error)throw new Error(/invalid/i.test(error.message)?'Benutzername oder Passwort stimmt nicht.':error.message);
   $('#aPw').value='';await onLogin(data.user);
  }catch(x){err.textContent=x.message||'Das hat nicht geklappt.'}finally{go.disabled=false}});
 
@@ -548,7 +549,7 @@ function renderEditor(){
  const groups=S.settings?.groups||[];
  $('#editorIn').innerHTML=`<div class="shead"><h2>${E.id?'Rezept bearbeiten':'Neues Rezept'}</h2><button class="x" id="eX" aria-label="Schließen">✕</button></div>
  <div class="tabs">${TABS.map(([k,l,p])=>`<button class="tab" data-t="${k}" aria-pressed="${T===k}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${l}</button>`).join('')}</div>
- ${T==='link'?`<label class="fld"><span>Link zum Rezept</span><input class="inp" id="eUrl" type="url" inputmode="url" placeholder="https://www.tiktok.com/@…/video/…" value="${esc(E.url)}"><small>TikTok, Instagram, YouTube, Pinterest oder jede Rezept-Website. Beschreibung, Vorschaubild und – bei Rezept-Websites – Zutaten werden automatisch geholt.</small><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sm" id="eFetch">Infos vom Link holen</button><span class="small" id="eFetchMsg">${esc(E.linkNote||'')}</span></div></label>`:''}
+ ${T==='link'?`<label class="fld"><span>Link zum Rezept</span><input class="inp" id="eUrl" type="url" inputmode="url" placeholder="https://www.tiktok.com/@…/video/…" value="${esc(E.url)}"><small>TikTok, Instagram, YouTube oder jede Rezept-Website. Bild, Beschreibung und Zutaten werden automatisch geholt – bei Videos liest die KI das Video samt Ton.</small><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sm" id="eFetch">Infos vom Link holen</button><span class="small" id="eFetchMsg">${esc(E.linkNote||'')}</span></div></label>`:''}
  <label class="fld"><span>Titel</span><input class="inp" id="eTitle" placeholder="z. B. Cremige Tomaten-Feta-Pasta" value="${esc(E.title)}"></label>
  ${T!=='text'?`<label class="fld"><span>${T==='link'?'Beschreibung aus dem Video (Caption)':'Text zum Rezept (optional)'}</span><textarea class="inp" id="eCap" placeholder="${T==='link'?'Kopiere die Beschreibung unter dem TikTok/Insta-Video und füge sie hier ein – dort steht oft das ganze Rezept.':'Falls du Text dazu hast'}">${esc(E.caption)}</textarea></label>`:''}
  <div class="fld"><span>${T==='video'?'Video':'Bilder & Screenshots'}</span>
@@ -619,6 +620,7 @@ async function fetchLink(){
    if(rc.portions&&!E.portions)E.portions=String(rc.portions);if(rc.title&&!E.title.trim())E.title=rc.title;got.push('Zutaten & Schritte')}
   E.linkNote=got.length?'Übernommen: '+got.join(', ')+'.':(d.blocked?'Die Seite lässt sich nicht automatisch lesen – bitte Beschreibung einfügen oder Screenshots hochladen.':'Keine Rezept-Infos gefunden – Beschreibung einfügen oder Screenshots hochladen.');
   renderEditor();
+  if(!E.ing.trim()&&(d.video||(d.caption&&['tiktok','instagram','facebook','youtube'].includes(platform(url))))&&$('#eAI')){$('#eAIo').textContent='Lese das Rezept aus dem Video …';runAI()}
  }catch(e){if(!E)return;E.linkNote='Konnte den Link nicht lesen ('+e.message+').';const m=$('#eFetchMsg');if(m)m.textContent=E.linkNote}
  finally{const b=$('#eFetch');if(b)b.disabled=false}
 }

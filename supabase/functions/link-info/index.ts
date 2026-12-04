@@ -24,6 +24,44 @@ const meta = (html: string, prop: string) => {
   return m ? decode(m[1] ?? m[2] ?? "") : "";
 };
 
+
+// Kurzlinks (vm.tiktok.com, instagr.am …) auf die echte Adresse auflösen
+async function resolve(url: string) {
+  try { const r = await get(url, 8000); return r.url || url; } catch (_) { return url; }
+}
+// TikTok über tikwm.com (kostenlos, ohne Schlüssel)
+async function tikwm(url: string) {
+  try {
+    const r = await get(`https://www.tikwm.com/api/?hd=0&url=${encodeURIComponent(url)}`, 10000);
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (d.code !== 0 || !d.data) return null;
+    const abs = (u: string) => !u ? "" : u.startsWith("http") ? u : `https://www.tikwm.com${u}`;
+    return { title: String(d.data.title || ""), author: String(d.data.author?.nickname || ""), cover: abs(d.data.origin_cover || d.data.cover), play: abs(d.data.play) };
+  } catch (_) { return null; }
+}
+// Instagram: öffentliche Einbett-Seite enthält Beschreibung, Bild und oft die Video-Adresse
+async function instagram(url: string) {
+  try {
+    const full = await resolve(url);
+    const code = full.match(/instagram\.com\/(?:[^/]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/)?.[1];
+    if (!code) return null;
+    const r = await get(`https://www.instagram.com/p/${code}/embed/captioned/`, 10000);
+    if (!r.ok) return null;
+    const html = await r.text();
+    let caption = "";
+    const cm = html.match(/<div class="Caption"[^>]*>([\s\S]*?)<div class="CaptionComments"/);
+    if (cm) caption = decode(cm[1].replace(/<br\s*\/?>/gi, "\n").replace(/<a[^>]*class="CaptionUsername"[^>]*>[\s\S]*?<\/a>/, "").replace(/<[^>]+>/g, "")).trim();
+    const clean = (v: string) => decode(v.replace(/\\u0026/g, "&").replace(/\\\//g, "/").replace(/\\/g, ""));
+    const vm = html.match(/video_url\\*":\\*"(https:.*?)\\*"/);
+    const im = html.match(/class="EmbeddedMediaImage"[^>]*src="([^"]+)"/) || html.match(/display_url\\*":\\*"(https:.*?)\\*"/);
+    let video = vm ? clean(vm[1]) : "";
+    const image = im ? clean(im[1]) : "";
+    if (video && !/^https:\/\//.test(video)) video = "";
+    return { caption, image, video };
+  } catch (_) { return null; }
+}
+
 // deno-lint-ignore no-explicit-any
 function findRecipe(node: any): any {
   if (!node || typeof node !== "object") return null;
@@ -82,9 +120,20 @@ Deno.serve(async (req) => {
   let thumbUrl = "";
   try {
     if (/(^|\.)tiktok\.com$/.test(host)) {
-      const r = await get(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`);
-      if (r.ok) { const d = await r.json(); out.caption = d.title || ""; out.author = d.author_name || ""; thumbUrl = d.thumbnail_url || ""; }
-      else out.blocked = true;
+      // 1) kostenloser TikTok-Dienst (tikwm): Beschreibung, Cover, Video – klappt auch mit vm.tiktok.com-Kurzlinks
+      const tw = await tikwm(url);
+      if (tw) { out.caption = tw.title; out.author = tw.author; thumbUrl = tw.cover; out.video = !!tw.play; }
+      // 2) Fallback: offizielles oEmbed (braucht die lange URL)
+      if (!out.caption) {
+        const full = await resolve(url);
+        const r = await get(`https://www.tiktok.com/oembed?url=${encodeURIComponent(full)}`);
+        if (r.ok) { const d = await r.json(); out.caption = d.title || ""; out.author = d.author_name || ""; thumbUrl = thumbUrl || d.thumbnail_url || ""; }
+      }
+      if (!out.caption && !thumbUrl) out.blocked = true;
+    } else if (/(^|\.)instagram\.com$/.test(host) || host === "instagr.am") {
+      const ig = await instagram(url);
+      if (ig) { out.caption = ig.caption; thumbUrl = ig.image; out.video = !!ig.video; }
+      if (!out.caption) out.blocked = true;
     } else if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) {
       const r = await get(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`);
       if (r.ok) { const d = await r.json(); out.title = d.title || ""; out.author = d.author_name || ""; thumbUrl = d.thumbnail_url || ""; }
@@ -94,6 +143,7 @@ Deno.serve(async (req) => {
         const m = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
         if (m) { try { out.caption = JSON.parse(`"${m[1]}"`); } catch (_) { /* */ } }
       }
+      out.video = true;
     } else {
       const r = await get(url);
       if (!r.ok) out.blocked = true;
@@ -105,7 +155,6 @@ Deno.serve(async (req) => {
         const desc = meta(html, "og:description") || meta(html, "description");
         if (desc) out.caption = desc;
         thumbUrl = thumbUrl || meta(html, "og:image");
-        if (/instagram\.com$/.test(host) && !desc) out.blocked = true;
       }
     }
   } catch (_e) { out.blocked = true; }
