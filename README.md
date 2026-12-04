@@ -13,5 +13,5 @@ Persönliches Kochbuch im Browser: Rezepte als Links (TikTok, Instagram, YouTube
 - `manifest.webmanifest` + `sw.js` – installierbar als App; auf Android erscheint das Kochbuch im Teilen-Menü
 
 ## Secrets in Supabase (Edge Functions → Secrets)
-- `INVITE_CODE` – Code, den neue Nutzer bei der Registrierung brauchen
+- `INVITE_CODE` (optional) – nur setzen, wenn die Registrierung einen Code verlangen soll; dann in `config.js` `invite: true`
 - `GEMINI_API_KEY` – kostenloser Schlüssel von aistudio.google.com für die KI-Erkennung (ohne Schlüssel funktioniert alles außer „Rezept erkennen“)

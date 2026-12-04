@@ -2,5 +2,5 @@
 window.KB_CONFIG = {
   url: "SUPABASE_URL",
   key: "SUPABASE_ANON_KEY",
-  invite: true // Registrierung nur mit Einladungscode
+  invite: false // true = Registrierung nur mit Einladungscode (Secret INVITE_CODE)
 };
