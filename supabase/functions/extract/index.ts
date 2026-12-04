@@ -19,8 +19,10 @@ REGELN:
 - Ist eine Menge nicht genannt, setze "amount": null und "unit": null.
 - "source" ist: "caption" (Beschreibung oder Website-Text), "bild" (nur auf Bild/Einblendung sichtbar), "gesagt" (im Video gesprochen), "video" (im Video sichtbar).
 - Gib bei jeder Zutat in "evidence" kurz an, wo sie vorkommt (max. 8 Wörter, z. B. wörtliches Zitat oder "Einblendung bei 0:23").
-- Schritte nur, wenn sie beschrieben, gesagt oder klar im Video zu sehen sind; sonst leere Liste.
-- Schreibe Zutatennamen und Schritte auf Deutsch; übersetze, falls nötig, aber ändere keine Mengen.
+- ZUBEREITUNG: Schau dir das GANZE Video von Anfang bis Ende an und höre den Ton. Schreibe JEDEN Arbeitsschritt in der gezeigten Reihenfolge als eigenen Schritt: was wird womit gemacht (schneiden, mischen, rühren, in die Form geben, backen …), Temperaturen, Zeiten, Ofen-Einstellung, Topf/Pfanne/Form, Konsistenz („bis es goldbraun ist“). Sichtbare Handlungen im Video zählen als Quelle – beschreibe sie genau, auch wenn niemand spricht. Typisch sind 4–12 Schritte.
+- Was in der Beschreibung steht UND im Video gezeigt wird, kombinieren: Mengen aus der Beschreibung, Ablauf aus dem Video.
+- Erfinde keine Zeiten oder Temperaturen; wenn sie nicht genannt oder eingeblendet werden, lass sie weg und nenne das unter "missing".
+- Schreibe Zutatennamen und Schritte in der Originalsprache der Quelle (nicht übersetzen – dafür gibt es einen eigenen Übersetzen-Knopf).
 - Wenn in den Quellen gar kein Rezept vorkommt, setze "found": false.
 Antworte NUR mit JSON in dieser Form:
 {"found":true,"title":"…"|null,"portions":2|null,"ingredients":[{"amount":"200"|null,"unit":"g"|null,"name":"Spaghetti","source":"caption","evidence":"…"}],"steps":["…"],"missing":["was fehlt oder unklar ist, kurz"]}
@@ -155,19 +157,31 @@ Deno.serve(async (req) => {
       if (video) parts.push({ inline_data: { mime_type: video.mime, data: video.data } });
       for (const d of images) parts.push({ inline_data: { mime_type: "image/jpeg", data: d } });
       parts.push({ text });
-      const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash";
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "x-goog-api-key": gemini, "content-type": "application/json" },
-        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } }),
-      });
-      if (!r.ok) {
-        console.error("Gemini", r.status, (await r.text()).slice(0, 500));
-        return json({ error: r.status === 429 ? "Tageslimit der kostenlosen KI erreicht – morgen wieder" : "KI-Dienst nicht erreichbar" }, 502);
+      const models = [Deno.env.get("GEMINI_MODEL"), "gemini-3.5-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"].filter((m, i, l) => m && l.indexOf(m) === i) as string[];
+      console.log("extract", { video: video ? Math.round(video.data.length * 0.75 / 1024) + " KB" : null, youtube: !!youtube, images: images.length, caption: caption.length, page: page.length });
+      let r: Response | null = null, last = 0;
+      for (const model of models) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: "POST",
+            headers: { "x-goog-api-key": gemini, "content-type": "application/json" },
+            body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } }),
+          });
+          if (r.ok) break;
+          last = r.status;
+          console.error("Gemini", model, r.status, (await r.text()).slice(0, 300));
+          if (r.status !== 503 && r.status !== 500) break;
+          await new Promise((ok) => setTimeout(ok, 1500));
+        }
+        if (r?.ok) break;
+        if (![429, 503, 500, 404].includes(last)) break;
+      }
+      if (!r || !r.ok) {
+        return json({ error: last === 429 ? "Tageslimit der kostenlosen KI erreicht – morgen wieder" : "Die KI ist gerade überlastet – bitte in einer Minute nochmal versuchen" }, 502);
       }
       const d = await r.json();
       const out = (d.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || "").join("");
-      return json({ result: parseJson(out), via: "gemini" });
+      return json({ result: parseJson(out), via: "gemini", used: { video: !!video, youtube: !!youtube, page: !!page, images: images.length, caption: !!caption } });
     }
     const content = [
       ...images.map((data) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } })),
