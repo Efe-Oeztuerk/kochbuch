@@ -2,7 +2,7 @@
 <html lang="de" data-design="warm">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mein Kochbuch</title>
 <meta name="theme-color" content="#33621f">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -57,6 +57,31 @@ button{cursor:pointer}
 .fsep{flex:none;align-self:center;font-size:12px;color:var(--mut);padding:0 2px 0 8px}
 .note{max-width:1240px;margin:10px auto 0;padding:10px 14px;border-radius:var(--rad);background:var(--soft);font-size:14px;color:var(--mut);width:calc(100% - 2*max(4vw,14px))}
 </style>
+<style>
+/* Handy zuerst: untere Leiste, Vollbild-Bögen, große Tippflächen */
+.bnav{display:none}
+@media(max-width:760px){
+ .top{padding-top:max(10px,env(safe-area-inset-top))}
+ .top #addBtn,.top #menuBtn{display:none}
+ .brand h1{font-size:24px!important}
+ .search{flex-basis:100%;order:5}
+ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+ .bnav{display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr 1fr;align-items:end;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+ .bnav button{background:none;border:0;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut)}
+ .bnav button[aria-pressed=true]{color:var(--acc)}
+ .bnav .fab{width:64px;height:64px;min-height:64px;margin:-26px auto 0;border-radius:50%;background:var(--acc);color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.25);font-size:0}
+ .bnav .fab svg{width:30px;height:30px}
+ .ov{align-items:stretch!important}
+ .sheet{max-height:none!important;height:100%;height:100dvh;border-radius:0!important;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+ .drawer{padding-top:max(20px,env(safe-area-inset-top))}
+ .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+ .foot{bottom:calc(-20px - env(safe-area-inset-bottom));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+ .foot .btn{flex:1;justify-content:center;min-height:52px}
+ .acts .btn{flex:1 1 40%;justify-content:center}
+ .dcook{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));margin:20px -16px calc(-20px - env(safe-area-inset-bottom));padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+}
+.dcook .btn{width:100%;justify-content:center;min-height:56px;font-size:18px}
+</style>
 <header class="top">
   <div class="topin">
     <div class="brand">
@@ -68,6 +93,13 @@ button{cursor:pointer}
     <button class="btn" id="menuBtn" aria-label="Menü"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button>
   </div>
 </header>
+<nav class="bnav" aria-label="Navigation">
+ <button id="bnAll" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>Rezepte</button>
+ <button id="bnFav"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Favoriten</button>
+ <button class="fab" id="bnAdd" aria-label="Rezept hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg></button>
+ <button id="bnSearch"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Suchen</button>
+ <button id="bnMenu"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button>
+</nav>
 <div class="note" id="status">Kochbuch wird geladen …</div>
 <nav class="filters" id="filters" aria-label="Kategorien"></nav>
 
@@ -192,7 +224,8 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 @media(min-width:700px){.cols{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
 .cols h3{font-size:20px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
 .ing{list-style:none;padding:0;margin:0}
-.ing li{display:grid;grid-template-columns:5.5em 1fr;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.ing li{display:grid;grid-template-columns:5.5em 1fr;gap:8px;padding:12px 0;border-bottom:1px dashed var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ing li.done{opacity:.4;text-decoration:line-through}
 .ing .am{font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ing .nn{color:var(--mut);font-weight:400;font-size:13px}
 .badge{font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--acc2);margin-left:6px;white-space:nowrap}
@@ -250,7 +283,11 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 .cook .num{font-family:var(--fh);color:var(--acc);font-size:20px;margin-bottom:8px}
 .cook .txt{font-size:clamp(24px,4.4vw,44px);line-height:1.25;font-family:var(--fh)}
 .cook .nav{display:flex;gap:10px;justify-content:center}
-.cook .nav .btn{min-height:56px;padding:0 28px;font-size:18px}
+.cook .nav .btn{min-height:64px;padding:0 28px;font-size:19px;flex:1;justify-content:center;max-width:320px}
+.cook{padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom));touch-action:pan-y}
+.ckIng{max-height:38vh;overflow:auto;background:var(--soft);border-radius:var(--rad);padding:4px 14px;margin-bottom:12px}
+.ckIng .ing li{padding:9px 0}
+.wl{font-size:12px;color:var(--mut);text-align:center;margin-top:8px}
 .bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--acc)}
 .confirm{width:min(420px,100%);border-radius:calc(var(--rad) + 8px);margin:auto;padding:22px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;max-width:90vw}
@@ -413,10 +450,14 @@ function renderGrid(){
  if(all.length&&!list.length){$('#emptyT').textContent='Nichts gefunden';$('#emptyP').textContent='Kein Rezept passt zu deiner Suche oder diesem Filter.';$('#emptyAdd').hidden=true}
  else{$('#emptyT').textContent='Noch keine Rezepte';$('#emptyP').textContent='Schick einen Link von TikTok, Instagram oder einer Website rein, lade ein Foto oder Video hoch oder schreib dein eigenes Rezept.';$('#emptyAdd').hidden=false}
 }
-function renderAll(){renderFilters();renderGrid();if(!$('#detail').hidden&&S.openId){if(S.docs[S.openId])renderDetail(S.openId);else closeOv('#detail')}}
+function renderAll(){renderFilters();renderGrid();$('#bnAll').setAttribute('aria-pressed',S.filter!=='fav');$('#bnFav').setAttribute('aria-pressed',S.filter==='fav');if(!$('#detail').hidden&&S.openId){if(S.docs[S.openId])renderDetail(S.openId);else closeOv('#detail')}}
 $('#grid').addEventListener('click',e=>{const c=e.target.closest('[data-open]');if(c)openDetail(c.dataset.open)});
 $('#hero').addEventListener('click',()=>{const id=$('#hero').dataset.open;if(id&&S.docs[id])openDetail(id)});
-$('#menuBtn').onclick=()=>openOv('#menu');
+$('#menuBtn').onclick=$('#bnMenu').onclick=()=>openOv('#menu');
+$('#bnAdd').onclick=()=>openEditor();
+$('#bnAll').onclick=()=>{S.filter='all';renderAll();scrollTo({top:0,behavior:'smooth'})};
+$('#bnFav').onclick=()=>{S.filter='fav';renderAll();scrollTo({top:0,behavior:'smooth'})};
+$('#bnSearch').onclick=()=>{scrollTo({top:0});setTimeout(()=>$('#q').focus(),50)};
 $('#addBtn').onclick=$('#emptyAdd').onclick=()=>openEditor();
 
 /* ---------- Mengen & Portionen ---------- */
@@ -439,14 +480,14 @@ function renderDetail(id){
  if(r.video)hero=`<div class="dhero"><video src="${esc(imgSrc(r.video))}" controls playsinline preload="metadata"${r.cover?` poster="${esc(imgSrc(r.cover))}"`:''}></video></div>`;
  else if(r.cover||(r.images||[])[0])hero=`<div class="dhero"><img src="${esc(imgSrc(r.cover||r.images[0]))}" alt=""></div>`;
  const gal=(r.images||[]).filter(x=>x!==r.cover||r.video);
- const ings=(r.ingredients||[]).map(i=>`<li><span class="am">${esc(scaleAmt(i.amount,k))} ${esc(i.unit||'')}</span><span>${esc(i.name)}${i.amount?'':' <span class="nn">(Menge nicht genannt)</span>'}${i.src?`<span class="badge" title="${esc(i.ev||'')}">${esc(SRCL[i.src]||i.src)}</span>`:''}</span></li>`).join('');
+ S.done=S.done&&S.done.id===id?S.done:{id,set:new Set()};
+ const ings=(r.ingredients||[]).map((i,ix)=>`<li data-ix="${ix}" class="${S.done.set.has(ix)?'done':''}"><span class="am">${esc(scaleAmt(i.amount,k))} ${esc(i.unit||'')}</span><span>${esc(i.name)}${i.amount?'':' <span class="nn">(Menge nicht genannt)</span>'}${i.src?`<span class="badge" title="${esc(i.ev||'')}">${esc(SRCL[i.src]||i.src)}</span>`:''}</span></li>`).join('');
  const steps=(r.steps||[]).map(s=>`<li>${esc(s.text)}</li>`).join('');
  $('#detailIn').innerHTML=`<div class="shead"><h2>${esc(r.title||'Ohne Titel')}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
  ${hero}${gal.length?`<div class="gal">${gal.map(g=>`<img src="${esc(imgSrc(g))}" alt="" data-zoom="${esc(g)}">`).join('')}</div>`:''}
  <div class="tags">${`<span class="tag">${esc(PLAT[r.platform]||'Rezept')}</span>`+cats.map(c=>`<span class="tag" style="background:${esc(c.color)};color:#fff">${esc(c.name)}</span>`).join('')}</div>
  <div class="acts">
-  ${okUrl(r.url)?`<a class="btn pri" href="${esc(r.url)}" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Video öffnen</a>`:''}
-  ${(r.steps||[]).length?'<button class="btn" id="dCook">Kochmodus</button>':''}
+  ${okUrl(r.url)?`<a class="btn pri" href="${esc(r.url)}" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>${['tiktok','instagram','youtube','facebook'].includes(r.platform)?'Video öffnen':'Seite öffnen'}</a>`:''}
   <button class="btn" id="dFav">${r.fav?'♥ Favorit':'♡ Favorit'}</button>
   <button class="btn" id="dEdit">Bearbeiten</button>
   <button class="btn ghost" id="dDel">Löschen</button></div>
@@ -454,25 +495,39 @@ function renderDetail(id){
  <section><h3>Zubereitung</h3>${steps?`<ol class="steps">${steps}</ol>`:'<p class="small">Keine Schritte eingetragen.</p>'}</section></div>`:`<p class="small">Noch keine Zutaten oder Schritte. Tippe auf „Bearbeiten“ und lass die KI das Rezept aus Beschreibung, Bildern oder Video erkennen.</p>`}
  ${r.aiNote?`<div class="ainote">${esc(r.aiNote)}</div>`:''}
  ${r.notes?`<h3 style="margin:20px 0 8px;font-size:18px">Notizen</h3><div class="notes">${esc(r.notes)}</div>`:''}
- ${r.caption?`<details style="margin-top:16px"><summary class="small">Original-Beschreibung</summary><div class="notes" style="margin-top:8px">${esc(r.caption)}</div></details>`:''}`;
+ ${r.caption?`<details style="margin-top:16px"><summary class="small">Original-Beschreibung</summary><div class="notes" style="margin-top:8px">${esc(r.caption)}</div></details>`:''}
+ ${(r.steps||[]).length?'<div class="dcook"><button class="btn pri" id="dCook">Jetzt kochen</button></div>':''}`;
  const q=s=>$('#detailIn').querySelector(s);
  q('#dEdit').onclick=()=>{closeOv('#detail');openEditor(id)};
  q('#dFav').onclick=async()=>{try{await put(id,{...S.docs[id],fav:!r.fav})}catch(e){toast('Speichern fehlgeschlagen')}};
  q('#dDel').onclick=async()=>{if(await ask('Rezept löschen?','„'+(r.title||'Ohne Titel')+'“ wird endgültig gelöscht.','Löschen')){closeOv('#detail');try{await del(id);toast('Rezept gelöscht')}catch(e){toast('Löschen fehlgeschlagen')}}};
  if(q('#dCook'))q('#dCook').onclick=()=>openCook(r);
  if(q('#pM')){q('#pM').onclick=()=>{S.scale=Math.max(1,cur-1);renderDetail(id)};q('#pP').onclick=()=>{S.scale=cur+1;renderDetail(id)}}
+ $('#detailIn').querySelectorAll('.ing li[data-ix]').forEach(li=>li.onclick=()=>{const x=+li.dataset.ix;S.done.set.has(x)?S.done.set.delete(x):S.done.set.add(x);li.classList.toggle('done')});
  $('#detailIn').querySelectorAll('[data-zoom]').forEach(im=>im.onclick=()=>{const h=q('.dhero');if(h)h.innerHTML=`<img src="${esc(imgSrc(im.dataset.zoom))}" alt="">`});
 }
 
-/* ---------- Kochmodus ---------- */
-let CK=null;
-function openCook(r){CK={r,i:0};$('#cookV').hidden=false;document.body.style.overflow='hidden';drawCook()}
-function closeCook(){$('#cookV').hidden=true;CK=null;if([...document.querySelectorAll('.ov')].every(o=>o.hidden))document.body.style.overflow=''}
-function drawCook(){const s=CK.r.steps,n=s.length,i=CK.i;
- $('#cookV').innerHTML=`<div class="ct"><h2>${esc(CK.r.title||'')}</h2><button class="x" id="ckX" aria-label="Kochmodus beenden">✕</button></div><div class="bar"><i style="width:${(i+1)/n*100}%"></i></div>
+/* ---------- Kochmodus (Handy: Bildschirm bleibt an, wischen) ---------- */
+let CK=null,WL=null;
+async function keepAwake(){try{if('wakeLock' in navigator){WL=await navigator.wakeLock.request('screen')}}catch(e){WL=null}}
+document.addEventListener('visibilitychange',()=>{if(CK&&document.visibilityState==='visible')keepAwake()});
+function openCook(r){CK={r,i:0,ing:false};$('#cookV').hidden=false;document.body.style.overflow='hidden';keepAwake();drawCook()}
+function closeCook(){$('#cookV').hidden=true;CK=null;try{WL&&WL.release()}catch(e){}WL=null;if([...document.querySelectorAll('.ov')].every(o=>o.hidden))document.body.style.overflow=''}
+function drawCook(){const s=CK.r.steps,n=s.length,i=CK.i;const done=S.done&&S.done.set||new Set();
+ const ings=(CK.r.ingredients||[]).map((x,ix)=>`<li data-ix="${ix}" class="${done.has(ix)?'done':''}"><span class="am">${esc(x.amount||'')} ${esc(x.unit||'')}</span><span>${esc(x.name)}</span></li>`).join('');
+ $('#cookV').innerHTML=`<div class="ct"><h2>${esc(CK.r.title||'')}</h2>${ings?`<button class="btn sm" id="ckI">${CK.ing?'Zutaten ausblenden':'Zutaten'}</button>`:''}<button class="x" id="ckX" aria-label="Kochmodus beenden">✕</button></div><div class="bar"><i style="width:${(i+1)/n*100}%"></i></div>
+ ${CK.ing?`<div class="ckIng"><ul class="ing">${ings}</ul></div>`:''}
  <div class="big"><div class="num">Schritt ${i+1} von ${n}</div><div class="txt">${esc(s[i].text)}</div></div>
- <div class="nav"><button class="btn" id="ckP" ${i?'':'disabled'}>Zurück</button><button class="btn pri" id="ckN">${i<n-1?'Weiter':'Fertig'}</button></div>`;
- $('#ckX').onclick=closeCook;$('#ckP').onclick=()=>{CK.i--;drawCook()};$('#ckN').onclick=()=>{if(i<n-1){CK.i++;drawCook()}else closeCook()}}
+ <div class="nav"><button class="btn" id="ckP" ${i?'':'disabled'}>Zurück</button><button class="btn pri" id="ckN">${i<n-1?'Weiter':'Fertig'}</button></div>
+ <div class="wl">${WL?'Bildschirm bleibt an · ':''}Wischen zum Blättern</div>`;
+ $('#ckX').onclick=closeCook;$('#ckP').onclick=()=>{CK.i--;drawCook()};$('#ckN').onclick=()=>{if(i<n-1){CK.i++;drawCook()}else closeCook()};
+ if($('#ckI'))$('#ckI').onclick=()=>{CK.ing=!CK.ing;drawCook()};
+ $('#cookV').querySelectorAll('.ing li[data-ix]').forEach(li=>li.onclick=()=>{if(!S.done)return;const x=+li.dataset.ix;S.done.set.has(x)?S.done.set.delete(x):S.done.set.add(x);li.classList.toggle('done')});
+}
+let tx=null;
+$('#cookV').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+$('#cookV').addEventListener('touchend',e=>{if(tx==null||!CK)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)<60)return;
+ if(dx<0&&CK.i<CK.r.steps.length-1){CK.i++;drawCook()}else if(dx>0&&CK.i>0){CK.i--;drawCook()}});
 document.addEventListener('keydown',e=>{if(!CK)return;if(e.key==='ArrowRight'&&CK.i<CK.r.steps.length-1){CK.i++;drawCook()}if(e.key==='ArrowLeft'&&CK.i>0){CK.i--;drawCook()}});
 
 /* ---------- Editor ---------- */
@@ -501,7 +556,7 @@ function renderEditor(){
   <label class="drop"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span>${T==='video'?'Video hochladen (bis 45 MB) – oder Bilder':'Fotos oder Screenshots auswählen'}</span><input type="file" id="eFile" accept="image/jpeg,image/png,image/webp,image/gif${T==='video'||T==='link'?',video/mp4,video/webm,video/quicktime':''}" multiple></label>
   ${T==='link'?'<small>Tipp: Screenshots der Zutatenliste oder das gespeicherte Video hochladen, dann kann die KI die Zutaten genau ablesen.</small>':''}</div>
  ${canAI?`<div class="aibox"><h3><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>Zutaten mit KI erkennen</h3>
-  <p>Die KI liest nur, was hier steht: Beschreibung, Bilder und Standbilder aus dem Video. Nichts wird dazuerfunden – fehlende Mengen bleiben leer.</p>
+  <p>Die KI liest nur, was hier steht: Link (YouTube-Video oder Website), Beschreibung, Bilder und hochgeladene Videos – inklusive dem, was gesagt wird. Nichts wird dazuerfunden – fehlende Mengen bleiben leer.</p>
   <button class="btn" id="eAI">Rezept erkennen</button><div class="aiout" id="eAIo">${E.aiNote?esc(E.aiNote):''}</div></div>`:''}
  <div class="row2"><label class="fld"><span>Zutaten – eine pro Zeile</span><textarea class="inp" id="eIng" rows="7" placeholder="200 g Spaghetti&#10;1 Feta&#10;2 Zehen Knoblauch">${esc(E.ing)}</textarea></label>
  <label class="fld"><span>Portionen</span><input class="inp" id="ePor" inputmode="numeric" value="${esc(E.portions)}" placeholder="z. B. 2"></label></div>
@@ -570,21 +625,23 @@ async function fetchLink(){
 const toB64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(b)});
 async function runAI(){
  collect();const out=$('#eAIo'),btn=$('#eAI');
- const cap=(E.caption||'').trim();const imgs=[];const maxN=8;
+ const cap=(E.caption||'').trim();const imgs=[];const maxN=8;const url=okUrl(E.url)?E.url.trim():'';
  for(const m of E.images){if(imgs.length>=maxN)break;const b=await blobOf(m);if(b)imgs.push(b)}
- if(E.video&&imgs.length<maxN){out.textContent='Lese Standbilder aus dem Video …';const fr=await grabFrames(E.video.url||imgSrc(E.video.ref),Math.min(8,maxN-imgs.length));imgs.push(...fr)}
+ let videoPath=null;
+ if(E.video){try{if(!E.video.ref){out.textContent='Lade Video hoch …';const ref=await toRef(E.video.file);E.video={ref,url:E.video.url}}videoPath=E.video.ref}catch(e){out.textContent='Video-Upload fehlgeschlagen – nutze Standbilder …';const fr=await grabFrames(E.video.url,Math.min(8,maxN-imgs.length));imgs.push(...fr)}}
  if(!imgs.length&&E.thumb&&!cap){const b=await blobOf({ref:E.thumb});if(b)imgs.push(b)}
- if(!cap&&!imgs.length){out.innerHTML='<span class="warn">Ich habe noch nichts zum Lesen.</span> Füge die Videobeschreibung ein, hol die Infos vom Link oder lade Screenshots bzw. das Video hoch.';return}
- const ctl=new AbortController();E.ai=ctl;btn.disabled=true;btn.textContent='Erkenne …';out.textContent='Die KI liest '+[cap?'die Beschreibung':'',imgs.length?imgs.length+' Bild'+(imgs.length>1?'er':''):''].filter(Boolean).join(' und ')+' …';
+ if(!cap&&!imgs.length&&!videoPath&&!url){out.innerHTML='<span class="warn">Ich habe noch nichts zum Lesen.</span> Füge einen Link oder die Videobeschreibung ein oder lade Screenshots bzw. das Video hoch.';return}
+ const ctl=new AbortController();E.ai=ctl;btn.disabled=true;btn.textContent='Erkenne …';
+ out.textContent='Die KI liest '+[cap?'die Beschreibung':'',url&&/youtu/.test(url)?'das YouTube-Video':url&&!/tiktok|instagram/.test(url)?'die Website':'',videoPath?'das Video mit Ton':'',imgs.length?imgs.length+' Bild'+(imgs.length>1?'er':''):''].filter(Boolean).join(', ')+' …';
  try{
   const small=[];for(const b of imgs){small.push(await toB64(await shrink(b,1024,.8)))}
-  const data=await fn('extract',{caption:cap.slice(0,12000),title:E.title||'',video:!!E.video,images:small});
+  const data=await fn('extract',{caption:cap.slice(0,12000),title:E.title||'',url,videoPath,images:small});
   if(!E||E.ai!==ctl)return;
   if(data&&data.error==='no_key'){out.innerHTML='<span class="warn">Die KI ist noch nicht eingerichtet.</span> Es fehlt der API-Schlüssel auf dem Server.';return}
   const res=data&&data.result;
   if(!res||res.found===false||!Array.isArray(res.ingredients)||!res.ingredients.length){out.innerHTML='<span class="warn">Kein Rezept gefunden.</span> In Beschreibung und Bildern stehen keine Zutaten. Lade Screenshots der Zutatenliste hoch oder trag sie selbst ein.';return}
   collect();
-  const ings=res.ingredients.filter(i=>i&&i.name).map(i=>({amount:i.amount==null?'':String(i.amount),unit:i.unit==null?'':String(i.unit),name:String(i.name),src:i.source==='bild'?(E.video?'video':'bild'):'caption',ev:String(i.evidence||'')}));
+  const ings=res.ingredients.filter(i=>i&&i.name).map(i=>({amount:i.amount==null?'':String(i.amount),unit:i.unit==null?'':String(i.unit),name:String(i.name),src:['caption','bild','gesagt','video'].includes(i.source)?i.source:'caption',ev:String(i.evidence||'')}));
   if(E.ing.trim()&&!(await ask('Zutaten ersetzen?','Es stehen schon Zutaten und Schritte im Rezept. Sollen sie durch das Ergebnis der KI ersetzt werden?','Ersetzen'))){out.textContent='Nichts geändert.';return}
   E.srcMap={};ings.forEach(i=>E.srcMap[lineOf(i)]={src:i.src,ev:i.ev});
   E.ing=ings.map(lineOf).join('\n');
@@ -592,7 +649,7 @@ async function runAI(){
   if(!E.title&&res.title)E.title=String(res.title);
   if(!E.portions&&res.portions)E.portions=String(res.portions);
   const miss=(res.missing||[]).map(String).filter(Boolean);const noAmt=ings.filter(i=>!i.amount).length;
-  E.aiNote=`Von der KI erkannt aus ${[cap?'Beschreibung':'',imgs.length?(E.video?'Video-Standbildern':'Bildern'):''].filter(Boolean).join(' und ')}: ${ings.length} Zutaten${noAmt?`, davon ${noAmt} ohne Mengenangabe`:''}.${miss.length?' Unklar: '+miss.slice(0,4).join('; ')+'.':''} Bitte kurz mit dem Video vergleichen.`;
+  E.aiNote=`Von der KI erkannt aus ${[cap?'Beschreibung':'',url&&/youtu/.test(url)?'YouTube-Video':url&&!/tiktok|instagram/.test(url)?'Website':'',videoPath?'Video mit Ton':'',imgs.length?'Bildern':''].filter(Boolean).join(', ')}: ${ings.length} Zutaten${noAmt?`, davon ${noAmt} ohne Mengenangabe`:''}.${miss.length?' Unklar: '+miss.slice(0,4).join('; ')+'.':''} Bitte kurz mit dem Video vergleichen.`;
   renderEditor();toast('Rezept erkannt – bitte prüfen');
  }catch(e){if(!E)return;out.innerHTML='<span class="warn">'+esc(e.message||'Das hat nicht geklappt')+'</span> – bitte nochmal versuchen.'}
  finally{const b=$('#eAI');if(b){b.disabled=false;b.textContent='Rezept erkennen'}}
