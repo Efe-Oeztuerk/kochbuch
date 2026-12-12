@@ -1,6 +1,6 @@
 # Mein Kochbuch
 
-Persönliches Kochbuch im Browser: Rezepte als Links (TikTok, Instagram, YouTube, Websites), Fotos, Videos oder selbst geschrieben – mit eigenen Kategorien, vier Designs, Kochmodus und KI-Erkennung der Zutaten. Jeder Account sieht nur seine eigenen Rezepte.
+Persönliches Kochbuch im Browser: Rezepte als Links (TikTok, Instagram, YouTube, Websites), Fotos, Videos oder selbst geschrieben – mit eigenen Kategorien, sechs Designs (Standard: Rezeptheft), Kochmodus und KI-Erkennung der Zutaten. Jeder Account sieht nur seine eigenen Rezepte.
 
 ## Aufbau
 - `index.html` – die komplette App (statisch, kein Build nötig), gehostet auf Vercel

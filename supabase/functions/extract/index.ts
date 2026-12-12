@@ -24,8 +24,10 @@ REGELN:
 - Erfinde keine Zeiten oder Temperaturen; wenn sie nicht genannt oder eingeblendet werden, lass sie weg und nenne das unter "missing".
 - Schreibe Zutatennamen und Schritte in der Originalsprache der Quelle (nicht übersetzen – dafür gibt es einen eigenen Übersetzen-Knopf).
 - Wenn in den Quellen gar kein Rezept vorkommt, setze "found": false.
+- "photo": Index (ab 0, in der Reihenfolge der mitgeschickten Bilder/Standbilder) des Bildes, das am schönsten das FERTIGE Gericht als echtes Foto zeigt. Screenshots von Text, Zutatenlisten, Apps, Webseiten oder Bilder mit viel eingeblendetem Text zählen NICHT. Passt keins oder gibt es keine Bilder: -1.
+- "dish": kurze englische Beschreibung, wie das fertige Gericht aussieht (max. 15 Wörter), z. B. "grilled chicken thighs with paprika crust, lemon wedges, on a plate".
 Antworte NUR mit JSON in dieser Form:
-{"found":true,"title":"…"|null,"portions":2|null,"ingredients":[{"amount":"200"|null,"unit":"g"|null,"name":"Spaghetti","source":"caption","evidence":"…"}],"steps":["…"],"missing":["was fehlt oder unklar ist, kurz"]}
+{"found":true,"title":"…"|null,"portions":2|null,"ingredients":[{"amount":"200"|null,"unit":"g"|null,"name":"Spaghetti","source":"caption","evidence":"…"}],"steps":["…"],"missing":["was fehlt oder unklar ist, kurz"],"photo":0,"dish":"…"}
 ${o.title ? `Titel laut Nutzer: ${o.title}\n` : ""}BESCHREIBUNG/CAPTION:
 """${o.caption || "(keine)"}"""
 ${o.page ? `TEXT DER WEBSITE:\n"""${o.page}"""` : ""}`;
