@@ -133,6 +133,15 @@ Deno.serve(async (req) => {
     } else if (/(^|\.)instagram\.com$/.test(host) || host === "instagr.am") {
       const ig = await instagram(url);
       if (ig) { out.caption = ig.caption; thumbUrl = ig.image; out.video = !!ig.video; }
+      if (!out.caption) {
+        // Ersatz: eigener Gratis-Dienst mit yt-dlp auf Render (Ordner caption-service/)
+        try {
+          const base = Deno.env.get("CAPTION_URL") || "https://kochbuch-caption.onrender.com/";
+          const r = await fetch(`${base}?url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(75000) });
+          if (r.ok) { const d = await r.json(); out.caption = d.caption || ""; thumbUrl = thumbUrl || d.thumb || ""; out.author = out.author || d.author || ""; if (d.caption) out.video = true; }
+          else console.error("caption", r.status, (await r.text()).slice(0, 200));
+        } catch (e) { console.error("caption", String(e)); }
+      }
       if (!out.caption) out.blocked = true;
     } else if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) {
       const r = await get(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`);
