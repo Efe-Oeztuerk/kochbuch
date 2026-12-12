@@ -121,6 +121,7 @@ Deno.serve(async (req) => {
         if (!(cur.steps || []).length && steps.length) out.steps = steps;
         if ((!cur.title || /-Rezept$/.test(cur.title)) && (res.title || title)) out.title = String(res.title || title);
         if (!cur.portions && res.portions) out.portions = Number(res.portions) || "";
+        if (!cur.meta && res.meta && typeof res.meta === "object") out.meta = res.meta;
         if (!cur.cover && !cur.video) {
           const ix = Number.isInteger(res.photo) ? res.photo : -1;
           out.cover = ix >= 0 && cur.images?.[ix] ? cur.images[ix] : out.thumb || (res.dish ? genUrl(String(res.dish)) : null);

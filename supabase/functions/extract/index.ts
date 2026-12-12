@@ -11,6 +11,16 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
+const META = `- "meta": Einordnung zum Sortieren. NUR diese Werte verwenden:
+  "methods": Liste aus ["kochen","backen","braten","frittieren","airfryer","grillen","ohne-kochen"]
+  "devices": Liste von {"id": eins aus ["topf","pfanne","backofen","airfryer","fritteuse","toaster","mixer","kuechenmaschine","mikrowelle","grill","waffeleisen","sandwichmaker","wasserkocher","reiskocher","schnellkochtopf"], "n": Anzahl} – nur Geräte, die wirklich nötig sind; bei Töpfen/Pfannen die Anzahl, die gleichzeitig gebraucht wird
+  "prepMin": aktive Arbeitszeit in Minuten, "totalMin": Gesamtzeit inkl. Marinieren/Gehen/Kühlen/Backen, "timeEst": true wenn du die Zeiten schätzt, false wenn sie in der Quelle stehen
+  "difficulty": "einfach"|"mittel"|"schwer"
+  "cuisine": eins aus ["deutsch","tuerkisch","italienisch","griechisch","orientalisch","asiatisch","indisch","mexikanisch","amerikanisch","franzoesisch","spanisch","international"]
+  "main": eins aus ["haehnchen","rind","hack","lamm","schwein","fisch","meeresfruechte","ei","kaese","pasta","reis","kartoffel","gemuese","huelsenfruechte","brot-teig","suess"]
+  "servings": Anzahl Portionen – aus der Quelle, sonst geschätzt
+  "diet": Liste aus ["vegetarisch","vegan","ohne-schwein","glutenfrei","laktosefrei","low-carb"] – nur was eindeutig zutrifft
+  Die Einordnung darfst du (anders als Zutaten) aus dem Gericht ableiten und schätzen.`;
 const prompt = (o: { caption: string; page: string; title: string; frames: boolean; video: boolean; youtube: boolean }) => `Du extrahierst ein Kochrezept für ein privates Kochbuch. Arbeite streng quellentreu.
 QUELLEN: ${[o.caption && "Beschreibung/Caption", o.page && "Text der Rezept-Website", o.frames && "Standbilder aus einem Kochvideo (zeitliche Reihenfolge)", !o.frames && "Bilder/Screenshots", o.video && "das Video mit Ton", o.youtube && "das YouTube-Video mit Ton"].filter(Boolean).join(", ")}.
 REGELN:
@@ -25,9 +35,10 @@ REGELN:
 - Schreibe Zutatennamen und Schritte in der Originalsprache der Quelle (nicht übersetzen – dafür gibt es einen eigenen Übersetzen-Knopf).
 - Wenn in den Quellen gar kein Rezept vorkommt, setze "found": false.
 - "photo": Index (ab 0, in der Reihenfolge der mitgeschickten Bilder/Standbilder) des Bildes, das am schönsten das FERTIGE Gericht als echtes Foto zeigt. Screenshots von Text, Zutatenlisten, Apps, Webseiten oder Bilder mit viel eingeblendetem Text zählen NICHT. Passt keins oder gibt es keine Bilder: -1.
+${META}
 - "dish": kurze englische Beschreibung, wie das fertige Gericht aussieht (max. 15 Wörter), z. B. "grilled chicken thighs with paprika crust, lemon wedges, on a plate".
 Antworte NUR mit JSON in dieser Form:
-{"found":true,"title":"…"|null,"portions":2|null,"ingredients":[{"amount":"200"|null,"unit":"g"|null,"name":"Spaghetti","source":"caption","evidence":"…"}],"steps":["…"],"missing":["was fehlt oder unklar ist, kurz"],"photo":0,"dish":"…"}
+{"found":true,"title":"…"|null,"portions":2|null,"ingredients":[{"amount":"200"|null,"unit":"g"|null,"name":"Spaghetti","source":"caption","evidence":"…"}],"steps":["…"],"missing":["was fehlt oder unklar ist, kurz"],"photo":0,"dish":"…","meta":{"methods":["backen"],"devices":[{"id":"backofen","n":1}],"prepMin":15,"totalMin":45,"timeEst":true,"difficulty":"einfach","cuisine":"tuerkisch","main":"haehnchen","servings":4,"diet":[]}}
 ${o.title ? `Titel laut Nutzer: ${o.title}\n` : ""}BESCHREIBUNG/CAPTION:
 """${o.caption || "(keine)"}"""
 ${o.page ? `TEXT DER WEBSITE:\n"""${o.page}"""` : ""}`;
@@ -150,6 +161,21 @@ Deno.serve(async (req) => {
   // deno-lint-ignore no-explicit-any
   let body: any = {};
   try { body = await req.json(); } catch (_) { return json({ error: "Ungültige Anfrage" }, 400); }
+  // Nur einordnen (für schon gespeicherte Rezepte): kurzer Text-Aufruf, kein Video – spart Tokens
+  if (body.classify && gemini) {
+    const rc = body.recipe || {};
+    const txt = `Ordne dieses Rezept ein. Antworte NUR mit JSON {"meta":{...}}.\n${META}\nREZEPT:\nTitel: ${String(rc.title || "").slice(0, 200)}\nZutaten:\n${(Array.isArray(rc.ingredients) ? rc.ingredients : []).slice(0, 60).map(String).join("\n")}\nSchritte:\n${(Array.isArray(rc.steps) ? rc.steps : []).slice(0, 40).map(String).join("\n").slice(0, 6000)}`;
+    for (const model of [Deno.env.get("GEMINI_MODEL"), "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-flash-latest"].filter((m, i, l) => m && l.indexOf(m) === i) as string[]) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST", headers: { "x-goog-api-key": gemini, "content-type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: txt }] }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } }),
+      });
+      if (!r.ok) { if ([429, 500, 503, 404].includes(r.status)) continue; break; }
+      const d = await r.json();
+      try { return json({ result: parseJson((d.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || "").join("")) }); } catch (_) { break; }
+    }
+    return json({ error: "Einordnen fehlgeschlagen" }, 502);
+  }
   const images: string[] = (Array.isArray(body.images) ? body.images : []).filter((d: unknown) => typeof d === "string" && (d as string).length < 4_000_000).slice(0, 8);
   const caption = String(body.caption || "").slice(0, 12000);
   const url = typeof body.url === "string" && /^https:\/\//i.test(body.url) ? body.url : "";
