@@ -15,6 +15,22 @@ const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SRC: Record<string, string> = { caption: "caption", bild: "bild", gesagt: "gesagt", video: "video" };
 const genUrl = (d: string) => "https://image.pollinations.ai/prompt/" + encodeURIComponent("appetizing homemade food photography, " + d + ", beautifully plated, natural daylight, shallow depth of field, no text, no people") + "?width=1024&height=1024&nologo=true&seed=" + Math.floor(Math.random() * 1e6);
+// gleicher Hash wie in der App (srcHash) – erkennt, ob eine gespeicherte Übersetzung noch zum Rezept passt
+// deno-lint-ignore no-explicit-any
+const srcHash = (r: any) => { const s = JSON.stringify([r.title || "", r.caption || "", r.notes || "", (r.ingredients || []).map((i: any) => [i.unit || "", i.name || ""]), (r.steps || []).map((x: any) => x.text)]); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return String(h >>> 0); };
+// grobe Spracherkennung ohne KI (spart Tokens): Rezept schon in der Zielsprache? Dann nicht übersetzen.
+// deno-lint-ignore no-explicit-any
+const guessLang = (r: any) => {
+  const t = " " + [r.title, ...(r.ingredients || []).map((i: any) => `${i.unit} ${i.name}`), ...(r.steps || []).map((x: any) => x.text)].join(" ").toLowerCase() + " ";
+  const n = (ws: string[]) => ws.reduce((a, w) => a + (t.split(w).length - 1), 0);
+  const sc: Record<string, number> = {
+    de: n([" und ", " mit ", " der ", " die ", " das ", " el ", " tl ", " zwiebel", " knoblauch", " minuten", " backen", " dazu"]),
+    tr: n([" ve ", " bir ", " ile ", " için ", " kaşığı", " bardağı", " soğan", " sarımsak", " dakika", "ekleyin", "pişir"]),
+    en: n([" and ", " with ", " the ", " tbsp", " tsp", " cup", " onion", " garlic", " minutes", " add ", " bake"]),
+  };
+  const best = Object.entries(sc).sort((a, b) => b[1] - a[1])[0];
+  return best[1] >= 2 ? best[0] : "";
+};
 const b64 = (buf: Uint8Array) => { let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s); };
 
 Deno.serve(async (req) => {
@@ -23,8 +39,8 @@ Deno.serve(async (req) => {
   const sb = createClient(SB_URL, ANON, { global: { headers: { Authorization: auth } } });
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return json({ error: "Bitte anmelden." }, 401);
-  let id = "";
-  try { id = String((await req.json()).id || ""); } catch (_) { /* */ }
+  let id = "", task = "recognize", want = "";
+  try { const b = await req.json(); id = String(b.id || ""); task = b.task === "translate" ? "translate" : "recognize"; want = b.lang === "tr" ? "tr" : b.lang === "de" ? "de" : ""; } catch (_) { /* */ }
   const { data: row } = await sb.from("recipes").select("data").eq("id", id).maybeSingle();
   if (!row) return json({ error: "Rezept nicht gefunden" }, 404);
 
@@ -42,6 +58,24 @@ Deno.serve(async (req) => {
     if (!now) return; // inzwischen gelöscht
     await sb.from("recipes").update({ data: patch(now.data), updated_at: new Date().toISOString() }).eq("id", id);
   };
+
+  // Übersetzung in die Sprache des Nutzers im Hintergrund speichern (force = Knopf gedrückt)
+  const translate = async (force: boolean) => {
+    const { data: now } = await sb.from("recipes").select("data").eq("id", id).maybeSingle();
+    if (!now) return;
+    let L = want;
+    if (!L) { const { data: st } = await sb.from("settings").select("data").maybeSingle(); L = st?.data?.lang === "tr" ? "tr" : "de"; }
+    const r = now.data, h = srcHash(r);
+    if (!(r.ingredients || []).length && !(r.steps || []).length) return;
+    if (r.trans?.[L]?.h === h) { if (force) await save((cur) => ({ ...cur, trPending: null })); return; }
+    if (!force && guessLang(r) === L) return; // schon in der richtigen Sprache
+    const d = await call("translate", { target: L, recipe: { title: r.title, caption: r.caption, notes: r.notes, ingredients: (r.ingredients || []).map((i: { amount?: string; unit?: string; name: string }) => ({ amount: i.amount || "", unit: i.unit || "", name: i.name })), steps: (r.steps || []).map((x: { text: string }) => x.text) } });
+    await save((cur) => ({ ...cur, trPending: null, ...(d?.result && srcHash(cur) === h ? { trans: { ...(cur.trans || {}), [L]: { ...d.result, h } } } : {}) }));
+  };
+  if (task === "translate") {
+    EdgeRuntime.waitUntil(translate(true).catch(async (e) => { console.error("translate", String(e)); await save((cur) => ({ ...cur, trPending: null })); }));
+    return json({ queued: true });
+  }
 
   const work = async () => {
     const r = row.data;
@@ -93,6 +127,7 @@ Deno.serve(async (req) => {
         }
         return out;
       });
+      await translate(false).catch((e) => console.error("translate", String(e)));
     } catch (e) {
       console.error("process", String(e));
       await save((cur) => ({ ...cur, ai: "error", aiErr: "Das hat nicht geklappt – bitte nochmal versuchen." }));

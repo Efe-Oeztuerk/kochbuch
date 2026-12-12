@@ -27,6 +27,7 @@
     "Design": "Tasarım",
     "Sprache": "Dil",
     "Rezeptheft": "Tarif defteri",
+    "Übersetzung anzeigen": "Çeviriyi gör",
     "Aus Instagram & TikTok teilen": "Instagram ve TikTok'tan paylaş",
     "Einmal einrichten, dann im Teilen-Menü von Instagram oder TikTok auf „Ins Kochbuch“ tippen.": "Bir kez kur, sonra Instagram veya TikTok'un paylaş menüsünde „Ins Kochbuch“a dokun.",
     "Teilen-Knopf einrichten": "Paylaş düğmesini kur",

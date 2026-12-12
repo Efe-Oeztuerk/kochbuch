@@ -606,7 +606,7 @@ const SRCL={website:'Website',caption:'Beschreibung',bild:'Bild',video:'Video',t
 const isPending=r=>r&&r.ai==='pending'&&Date.now()-(r.aiAt||0)<6*60*1000;
 async function startBg(id){try{await fn('process',{id})}catch(e){const r=S.docs[id];if(r){try{await put(id,{...r,ai:'error',aiErr:e.message||'Das hat nicht geklappt – bitte nochmal versuchen.'})}catch(_){}}}pollBg()}
 let pollT=null;
-function pollBg(){clearTimeout(pollT);const ids=Object.keys(S.docs).filter(k=>isPending(S.docs[k]));if(!ids.length||!S.user)return;
+function pollBg(){clearTimeout(pollT);const ids=Object.keys(S.docs).filter(k=>isPending(S.docs[k])||isTrPending(S.docs[k]));if(!ids.length||!S.user)return;
  pollT=setTimeout(async()=>{try{const {data}=await sb.from('recipes').select('id,data').in('id',ids);(data||[]).forEach(x=>{S.docs[x.id]=x.data});renderAll()}catch(e){}pollBg()},6000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollBg()});
 
@@ -614,7 +614,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollBg()})
 function openDetail(id){S.openId=id;S.scale=null;renderDetail(id);openOv('#detail');$('#detailIn').scrollTop=0}
 function renderDetail(id){
  const r0={...S.docs[id],id};const L=window.I18N?I18N.lang:'de';const tv=r0.trans&&r0.trans[L];
- const T=S.showTr.has(id)&&tv&&tv.h===srcHash(r0)?tv:null;
+ const T=!S.showOrig.has(id)?trOk(r0,L):null;void tv;
  const r=T?{...r0,title:T.title||r0.title,caption:T.caption||r0.caption,notes:T.notes||r0.notes,ingredients:(r0.ingredients||[]).map((i,ix)=>({...i,unit:T.ingredients?.[ix]?.unit??i.unit,name:T.ingredients?.[ix]?.name??i.name})),steps:(r0.steps||[]).map((st,ix)=>({text:T.steps?.[ix]??st.text}))}:r0;
  const base=Number(r.portions)||0;const cur=S.scale??base;const k=base&&cur?cur/base:1;
  const cats=(r.cats||[]).map(catById).filter(Boolean);
@@ -632,7 +632,7 @@ function renderDetail(id){
  <div class="acts">
   ${okUrl(r.url)?`<a class="btn pri" href="${esc(r.url)}" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>${['tiktok','instagram','youtube','facebook'].includes(r.platform)?'Video öffnen':'Seite öffnen'}</a>`:''}
   <button class="btn" id="dFav">${r.fav?'♥ Favorit':'♡ Favorit'}</button>
-  <button class="btn" id="dTr"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 7-6 9"/><path d="m13 20 4-9 4 9M14.5 17h5"/></svg>${T?'Original anzeigen':'Übersetzen'}</button>
+  <button class="btn" id="dTr"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 7-6 9"/><path d="m13 20 4-9 4 9M14.5 17h5"/></svg>${T?'Original anzeigen':trOk(r0,L)?'Übersetzung anzeigen':isTrPending(r0)?'Übersetze …':'Übersetzen'}</button>
   <button class="btn" id="dEdit">Bearbeiten</button>
   <button class="btn ghost" id="dDel">Löschen</button></div>
  ${(r.ingredients||[]).length||(r.steps||[]).length?`<div class="cols"><section><h3>Zutaten ${base?`<span class="por"><button id="pM" aria-label="Weniger Portionen">−</button>${fmt(cur)} Port.<button id="pP" aria-label="Mehr Portionen">+</button></span>`:''}</h3><ul class="ing">${ings||'<li class="small">Keine Zutaten eingetragen.</li>'}</ul></section>
@@ -655,23 +655,25 @@ function renderDetail(id){
 }
 
 /* ---------- Rezept übersetzen (wie „Übersetzung ansehen“ bei Instagram) ---------- */
-S.showTr=new Set();
+S.showOrig=new Set();
 function srcHash(r){const s=JSON.stringify([r.title||'',r.caption||'',r.notes||'',(r.ingredients||[]).map(i=>[i.unit||'',i.name||'']),(r.steps||[]).map(x=>x.text)]);let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return String(h>>>0)}
+const trOk=(r,L)=>{const t=r&&r.trans&&r.trans[L];return t&&t.h===srcHash(r)&&!(t.sourceLang&&t.sourceLang.slice(0,2)===L)?t:null};
+const isTrPending=r=>r&&r.trPending&&Date.now()-(r.trAt||0)<3*60*1000;
+// grobe Spracherkennung ohne KI – nur übersetzen, wenn das Rezept in einer anderen Sprache ist (spart Tokens)
+function guessLang(r){const t=' '+[r.title,...(r.ingredients||[]).map(i=>(i.unit||'')+' '+i.name),...(r.steps||[]).map(x=>x.text)].join(' ').toLowerCase()+' ';
+ const n=ws=>ws.reduce((a,w)=>a+t.split(w).length-1,0);
+ const sc={de:n([' und ',' mit ',' der ',' die ',' das ',' el ',' tl ',' zwiebel',' knoblauch',' minuten',' backen',' dazu']),tr:n([' ve ',' bir ',' ile ',' için ',' kaşığı',' bardağı',' soğan',' sarımsak',' dakika','ekleyin','pişir']),en:n([' and ',' with ',' the ',' tbsp',' tsp',' cup',' onion',' garlic',' minutes',' add ',' bake'])};
+ const b=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];return b[1]>=2?b[0]:''}
+async function autoTr(id){const L=window.I18N?I18N.lang:'de';const r=S.docs[id];if(!r||!(r.ingredients||[]).length||trOk(r,L)||isTrPending(r))return;const g=guessLang(r);if(!g||g===L)return;
+ try{await put(id,{...r,trPending:L,trAt:Date.now()});await fn('process',{id,task:'translate',lang:L})}catch(e){}pollBg()}
 async function translateRecipe(id){
- const b=$('#dTr');const L=window.I18N?I18N.lang:'de';const r=S.docs[id];if(!r)return;
- if(S.showTr.has(id)){S.showTr.delete(id);renderDetail(id);return}
- const h=srcHash(r);
- if(r.trans&&r.trans[L]&&r.trans[L].h===h){S.showTr.add(id);renderDetail(id);return}
- if(b){b.disabled=true;b.lastChild.nodeValue='Übersetze …'}
- try{
-  const d=await fn('translate',{target:L,recipe:{title:r.title,caption:r.caption,notes:r.notes,ingredients:(r.ingredients||[]).map(i=>({amount:i.amount||'',unit:i.unit||'',name:i.name})),steps:(r.steps||[]).map(x=>x.text)}});
-  if(d&&d.error==='no_key')throw new Error('Die KI ist noch nicht eingerichtet.');
-  const res=d&&d.result;if(!res)throw new Error('Übersetzung fehlgeschlagen');
-  const cur=S.docs[id];if(!cur)return;
-  await put(id,{...cur,trans:{...(cur.trans||{}),[L]:{...res,h}}});
-  S.showTr.add(id);renderDetail(id);
-  if(res.sourceLang&&res.sourceLang.slice(0,2)===L)toast(L==='tr'?'Bu tarif zaten Türkçe':'Das Rezept ist schon auf Deutsch');
- }catch(e){toast(window.I18N?I18N.t(e.message||'Übersetzung fehlgeschlagen'):(e.message||'Übersetzung fehlgeschlagen'));const bb=$('#dTr');if(bb){bb.disabled=false;renderDetail(id)}}
+ const L=window.I18N?I18N.lang:'de';const r=S.docs[id];if(!r)return;
+ if(trOk(r,L)){S.showOrig.has(id)?S.showOrig.delete(id):S.showOrig.add(id);renderDetail(id);return}
+ if(isTrPending(r))return;
+ S.showOrig.delete(id);
+ try{await put(id,{...r,trPending:L,trAt:Date.now()});renderDetail(id);await fn('process',{id,task:'translate',lang:L})}
+ catch(e){toast(window.I18N?I18N.t('Übersetzung fehlgeschlagen'):'Übersetzung fehlgeschlagen')}
+ pollBg();
 }
 /* Sprache wählen */
 function applyLang(l){l=l==='tr'?'tr':'de';lsSet('kb-lang',l);if(window.I18N)I18N.setLang(l);document.querySelectorAll('#lpick [data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));if(S.ready)renderGrid();if(S.openId&&!$('#detail').hidden&&S.docs[S.openId])renderDetail(S.openId)}
@@ -886,7 +888,7 @@ async function saveEditor(){
   if(E.ai)E.ai.abort();
   const id=E.id||uid();msg.textContent='Speichere …';
   await put(id,doc);E=null;closeOv('#editor');
-  if(bg){startBg(id);toast('Gespeichert – die KI erkennt das Rezept im Hintergrund')}else toast('Rezept gespeichert');openDetail(id);
+  if(bg){startBg(id);toast('Gespeichert – die KI erkennt das Rezept im Hintergrund')}else{toast('Rezept gespeichert');autoTr(id)}openDetail(id);
  }catch(e){btn.disabled=false;
   msg.textContent=/size|exceeded|too large/i.test(e?.message||'')?'Datei ist zu groß.':'Speichern fehlgeschlagen – bitte nochmal versuchen.'}
 }
