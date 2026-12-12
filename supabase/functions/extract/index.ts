@@ -88,10 +88,30 @@ async function instagram(url: string) {
 }
 
 
+// Eigener Cobalt-Server (github.com/imputnet/cobalt, kostenlos auf Render) – Ersatz, wenn Instagram den Server blockt.
+async function cobalt(url: string) {
+  const base = Deno.env.get("COBALT_URL");
+  if (!base) return "";
+  try {
+    const key = Deno.env.get("COBALT_KEY");
+    const r = await fetch(base, {
+      method: "POST",
+      headers: { "Accept": "application/json", "Content-Type": "application/json", ...(key ? { "Authorization": `Api-Key ${key}` } : {}) },
+      body: JSON.stringify({ url, videoQuality: "360" }),
+      signal: AbortSignal.timeout(70000), // Render-Gratisserver braucht nach Pause ~50 s zum Aufwachen
+    });
+    const d = await r.json();
+    console.log("cobalt", d.status, d.error?.code || "");
+    if (d.status === "tunnel" || d.status === "redirect") return String(d.url);
+    if (d.status === "picker") return String(d.picker?.find((p: { type: string }) => p.type === "video")?.url || "");
+  } catch (e) { console.error("cobalt", String(e)); }
+  return "";
+}
+
 async function remoteVideo(url: string) {
   let src = "";
   if (/tiktok\.com/i.test(url)) src = (await tikwm(url))?.play || "";
-  else if (/instagram\.com|instagr\.am/i.test(url)) src = (await instagram(url))?.video || "";
+  else if (/instagram\.com|instagr\.am/i.test(url)) src = (await instagram(url))?.video || await cobalt(url);
   if (!src) return null;
   try {
     const r = await get(src, 25000);
@@ -167,7 +187,7 @@ Deno.serve(async (req) => {
           r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
             method: "POST",
             headers: { "x-goog-api-key": gemini, "content-type": "application/json" },
-            body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } }),
+            body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", mediaResolution: "MEDIA_RESOLUTION_LOW" } }),
           });
           if (r.ok) break;
           last = r.status;
