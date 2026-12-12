@@ -312,6 +312,11 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
   <aside class="drawer" role="dialog" aria-label="Menü">
     <div class="shead"><h2>Menü</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
     <section class="dsec"><h3>Sprache</h3><div class="lpick" id="lpick" data-raw><button class="chip" data-lang="de">🇩🇪 Deutsch</button><button class="chip" data-lang="tr">🇹🇷 Türkçe</button></div></section>
+    <section class="dsec" id="shareSec"><h3>Aus Instagram &amp; TikTok teilen</h3>
+      <div id="shareIos" hidden><p class="small">Einmal einrichten, dann im Teilen-Menü von Instagram oder TikTok auf „Ins Kochbuch“ tippen.</p><a class="btn pri" href="https://www.icloud.com/shortcuts/307cd4d3e5344e6482357ce9b515f933" target="_blank" rel="noopener">Teilen-Knopf einrichten</a><p class="small">Dann „Kurzbefehl hinzufügen“ antippen. Tipp: Im Teilen-Menü unter „Aktionen bearbeiten“ als Favorit nach oben ziehen.</p></div>
+      <div id="shareAndroid" hidden><p class="small">Installiere das Kochbuch als App – danach erscheint „Mein Kochbuch“ direkt im Teilen-Menü von Instagram und TikTok.</p><button class="btn pri" id="installBtn" hidden>App installieren</button><p class="small" id="installHint">In Chrome: Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“. Im Samsung-Internet: Menü ☰ → „Seite hinzufügen zu“ → „Startbildschirm“.</p></div>
+      <p class="small" id="shareOther" hidden>Am Handy kannst du Rezepte direkt aus Instagram und TikTok ins Kochbuch teilen – öffne die Seite dafür auf deinem Smartphone.</p>
+    </section>
     <section class="dsec"><h3>Design</h3><div class="dpick" id="dpick"></div></section>
     <section class="dsec"><h3>Kategorien</h3><p class="small">Lege fest, für wen ein Gericht ist, ob vegetarisch, mit Fleisch oder Fisch, und alles andere, was du brauchst.</p><button class="btn" id="catsBtn">Kategorien bearbeiten</button></section>
     <section class="dsec"><h3>Dein Konto</h3><p class="small" id="acct"></p><button class="btn" id="logoutBtn">Abmelden</button></section>
@@ -589,6 +594,13 @@ const LINE_RE=new RegExp('^\\s*((?:\\d+(?:[.,]\\d+)?|\\d+\\/\\d+|\\d*\\s*[½¼¾
 function parseLine(l){const m=l.match(LINE_RE);if(!m)return{amount:'',unit:'',name:l.trim()};return{amount:m[1].trim(),unit:(m[2]||'').trim(),name:m[3].trim()}}
 const lineOf=i=>[i.amount,i.unit,i.name].filter(Boolean).join(' ');
 const SRCL={website:'Website',caption:'Beschreibung',bild:'Bild',video:'Video',text:'Text',gesagt:'gesagt'};
+
+/* ---------- Teilen-Knopf je nach Handy ---------- */
+(()=>{const ua=navigator.userAgent;const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);const and=/Android/.test(ua);
+ $('#shareIos').hidden=!ios;$('#shareAndroid').hidden=!and;$('#shareOther').hidden=ios||and;
+ if(matchMedia('(display-mode: standalone)').matches&&and){$('#installHint').textContent='Schon installiert – „Mein Kochbuch“ steht im Teilen-Menü.'}
+ let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#installBtn').hidden=false});
+ $('#installBtn').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('#installBtn').hidden=true}})();
 
 /* ---------- Erkennung im Hintergrund (läuft auf dem Server weiter) ---------- */
 const isPending=r=>r&&r.ai==='pending'&&Date.now()-(r.aiAt||0)<6*60*1000;
