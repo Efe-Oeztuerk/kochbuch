@@ -12,7 +12,7 @@
 <script src="/i18n.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito+Sans:wght@400;600;700&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=Dancing+Script:wght@700&family=Playfair+Display:wght@600;700&family=Lora:wght@400;600&family=Josefin+Sans:wght@300;400;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Work+Sans:wght@400;500&family=Archivo:wght@500;700&family=Yeseva+One&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito+Sans:wght@400;600;700&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=Dancing+Script:wght@700&family=Playfair+Display:wght@600;700&family=Lora:wght@400;600&family=Josefin+Sans:wght@300;400;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: persönlich, appetitlich, aufgeräumt – ein Kochbuch, das man jeden Tag benutzt
    IDEA: drei Einbände für dasselbe Buch – Karteikasten (Warm), Foodblog-Feed (Modern), Notizbuch (Minimal)
@@ -93,6 +93,7 @@ button{cursor:pointer}
     </div>
     <label class="search"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Rezept oder Zutat suchen …" aria-label="Suchen"></label>
     <button class="btn pri" id="addBtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Rezept</button>
+    <button class="btn" id="cartBtn" aria-label="Einkaufsliste"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.5 9h-11zM5 7 4 3H2M9 20.5h.01M16 20.5h.01"/></svg>Einkauf<span class="cartb"></span></button>
     <button class="btn" id="menuBtn" aria-label="Menü"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button>
   </div>
 </header>
@@ -100,7 +101,7 @@ button{cursor:pointer}
  <button id="bnAll" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>Rezepte</button>
  <button id="bnFav"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Favoriten</button>
  <button class="fab" id="bnAdd" aria-label="Rezept hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg></button>
- <button id="bnSearch"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Suchen</button>
+ <button id="bnCart"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.5 9h-11zM5 7 4 3H2M9 20.5h.01M16 20.5h.01"/></svg><span class="cartb"></span>Einkauf</button>
  <button id="bnMenu"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button>
 </nav>
 <div class="note" id="status">Kochbuch wird geladen …</div>
@@ -377,6 +378,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .notes{white-space:pre-wrap;background:var(--soft);padding:12px 14px;border-radius:var(--rad)}
 </style>
 <div class="ov" id="fsheet" hidden><div class="sheet" role="dialog" aria-modal="true" id="fsheetIn"></div></div>
+<div class="ov" id="cart" hidden><div class="sheet" role="dialog" aria-modal="true" id="cartIn"></div></div>
 <div class="ov" id="detail" hidden><div class="sheet" role="dialog" aria-modal="true" id="detailIn"></div></div>
 
 <style>
@@ -439,6 +441,114 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 .confirm{width:min(420px,100%);border-radius:calc(var(--rad) + 8px);margin:auto;padding:22px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;max-width:90vw}
 </style>
+<style>
+/* ===== Neue Designs: Pinwand, Buchseite, Küchenmodus, Almanach ===== */
+:root[data-design=pinwand]{--bg:light-dark(#f6f1ea,#1c1916);--card:light-dark(#fff,#272320);--ink:light-dark(#2a2420,#f3ece4);--mut:light-dark(#7d7168,#b3a69a);--acc:light-dark(#d93f27,#f0705a);--acc2:light-dark(#3f7a4a,#8fcf9a);--line:light-dark(#e6dccf,#3a342f);--soft:light-dark(#efe7dc,#312c27);--rad:18px;--fh:'Fraunces',Georgia,serif;--fb:'Nunito Sans',system-ui,sans-serif}
+:root[data-design=buch]{--bg:light-dark(#fff,#141414);--card:light-dark(#fff,#1b1b1b);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#6a6a6a,#a3a3a3);--acc:light-dark(#111,#f2f2f2);--acc2:light-dark(#8a6d3b,#d1b27a);--line:light-dark(#dcdcdc,#333);--soft:light-dark(#f4f3f0,#222);--rad:0px;--fh:'Cormorant Garamond',Georgia,serif;--fb:'Work Sans',system-ui,sans-serif;font-variant-numeric:lining-nums}
+:root[data-design=kueche]{color-scheme:dark;--bg:#15181a;--card:#1f2326;--ink:#f1f4f2;--mut:#9aa6a0;--acc:#5fd08a;--acc2:#e8b84a;--line:#2f3639;--soft:#262c2f;--rad:14px;--fh:'Archivo',system-ui,sans-serif;--fb:'Archivo',system-ui,sans-serif}
+:root[data-design=almanach]{--bg:light-dark(#f3e9d2,#1f1a12);--card:light-dark(#fbf4e2,#2b2418);--ink:light-dark(#2a1f12,#f3e9d2);--mut:light-dark(#7a6548,#bba982);--acc:light-dark(#d4401c,#ee7a5a);--acc2:light-dark(#3d5a2a,#a9c97f);--line:light-dark(#2a1f12,#f3e9d2);--soft:light-dark(#eadcbc,#362d1d);--rad:2px;--fh:'Yeseva One',Georgia,serif;--fb:'Nunito Sans',system-ui,sans-serif}
+
+/* Pinwand: versetzte Foto-Kacheln wie bei Pinterest */
+[data-design=pinwand] .grid{display:block;columns:2 168px;column-gap:14px}
+[data-design=pinwand] .card{break-inside:avoid;margin:0 0 16px;border:0;box-shadow:0 4px 14px rgba(70,45,25,.1)}
+[data-design=pinwand] .card:hover{transform:translateY(-2px)}
+[data-design=pinwand] .card:nth-child(3n+1) .ph{aspect-ratio:4/5}
+[data-design=pinwand] .card:nth-child(3n+2) .ph{aspect-ratio:1}
+[data-design=pinwand] .card:nth-child(3n) .ph{aspect-ratio:5/6}
+[data-design=pinwand] .cb h3{font-size:17px;font-weight:600;line-height:1.2}
+[data-design=pinwand] .btn{border-radius:999px}
+[data-design=pinwand] .search{border-radius:999px;box-shadow:0 2px 8px rgba(70,45,25,.08)}
+[data-design=pinwand] .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+[data-design=pinwand] .ph .ini{font-size:46px}
+
+/* Buchseite: Schwarz auf Weiß, feine Linien, Serifen */
+[data-design=buch] .top{border-bottom:3px double var(--ink);background:var(--bg)}
+[data-design=buch] .brand h1{font-weight:600;letter-spacing:.02em;font-size:clamp(26px,3.4vw,36px)}
+[data-design=buch] .search{border:0;border-bottom:1px solid var(--ink);background:transparent;padding:0 2px}
+[data-design=buch] .btn{border-color:var(--ink);background:transparent;font-weight:500;letter-spacing:.04em;text-transform:uppercase;font-size:13px}
+[data-design=buch] .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+[data-design=buch] .chip{border-radius:0;border-color:var(--line);background:transparent;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+[data-design=buch] .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+[data-design=buch] .grid{grid-template-columns:repeat(auto-fill,minmax(min(46%,260px),1fr));gap:30px 18px}
+[data-design=buch] .card{background:transparent;border:0;overflow:visible}
+[data-design=buch] .card:hover{transform:none}
+[data-design=buch] .ph{aspect-ratio:1}
+[data-design=buch] .cb{padding:10px 0 0;align-items:center;text-align:center}
+[data-design=buch] .cb h3{font-size:21px;font-weight:600;line-height:1.15}
+[data-design=buch] .tag{border-radius:0;background:transparent;border:1px solid var(--line)}
+[data-design=buch] .sheet{border-radius:0}
+[data-design=buch] .ph .ini{font-style:italic}
+
+/* Küchenmodus: dunkel, Listenzeilen, große Tippflächen */
+[data-design=kueche] .btn{min-height:52px;font-weight:700}
+[data-design=kueche] .btn.pri{color:#0c1a12}
+[data-design=kueche] .chip{min-height:44px;font-size:15px}
+[data-design=kueche] .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#0c1a12}
+[data-design=kueche] .search{min-height:52px}
+[data-design=kueche] .grid{grid-template-columns:1fr;gap:10px}
+@media(min-width:760px){[data-design=kueche] .grid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}}
+[data-design=kueche] .card{flex-direction:row;min-height:96px;align-items:stretch}
+[data-design=kueche] .card:hover{transform:none;border-color:var(--acc)}
+[data-design=kueche] .ph{width:96px;aspect-ratio:auto;flex:none}
+[data-design=kueche] .ph .ini{font-size:36px}
+[data-design=kueche] .cb{justify-content:center;padding:10px 14px}
+[data-design=kueche] .cb h3{font-size:19px;font-weight:700}
+[data-design=kueche] .bnav button{min-height:64px;font-size:13px}
+[data-design=kueche] .cook .txt{font-weight:600}
+
+/* Almanach: warmes Papier, kräftiges Rot, harte Schatten */
+[data-design=almanach] .top{border-bottom:3px solid var(--ink)}
+[data-design=almanach] .brand h1{font-weight:400;letter-spacing:.01em}
+[data-design=almanach] .btn,[data-design=almanach] .search,[data-design=almanach] .chip{border:2px solid var(--ink)}
+[data-design=almanach] .btn{box-shadow:3px 3px 0 var(--ink)}
+[data-design=almanach] .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+[data-design=almanach] .btn.pri{color:#fff}
+[data-design=almanach] .chip{border-radius:2px}
+[data-design=almanach] .chip[aria-pressed=true]{background:var(--acc);border-color:var(--ink);color:#fff}
+[data-design=almanach] .grid{grid-template-columns:repeat(auto-fill,minmax(min(46%,250px),1fr));gap:22px 16px}
+[data-design=almanach] .card{border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+[data-design=almanach] .card:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+[data-design=almanach] .ph{border-bottom:2px solid var(--ink)}
+[data-design=almanach] .cb h3{font-size:19px;font-weight:400}
+[data-design=almanach] .tag{border:1px solid var(--ink);border-radius:2px;background:transparent;color:var(--ink)}
+[data-design=almanach] .bnav{border-top:3px solid var(--ink)}
+[data-design=almanach] .sheet{border:2px solid var(--ink)}
+
+/* Einkaufsliste */
+.cartb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;line-height:1}
+.cartb:empty{display:none}
+.bnav button{position:relative}
+.bnav .cartb{position:absolute;top:4px;left:calc(50% + 6px)}
+.citem{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 4px;border:0;border-bottom:1px dashed var(--line);background:none;text-align:left}
+.citem .bx{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--mut);display:grid;place-items:center;color:transparent}
+.citem[aria-pressed=true] .bx{background:var(--acc);border-color:var(--acc);color:#fff}
+.citem .ct1{flex:1;font-size:17px;font-weight:600}
+.citem .ct1 small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.citem[aria-pressed=true] .ct1{opacity:.45;text-decoration:line-through}
+.citem .rm{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--mut);font-size:18px}
+.cacts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.cacts .btn{flex:1 1 40%;justify-content:center;min-height:48px}
+.cempty{text-align:center;color:var(--mut);padding:36px 12px}
+@media(max-width:760px){.top #cartBtn{display:none}}
+
+/* Kochmodus: Timer */
+.ckT{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+.tbtn{min-height:56px;padding:0 20px;border-radius:var(--rad);border:2px solid var(--acc);background:var(--card);color:var(--acc);font-weight:700;font-size:18px;display:inline-flex;align-items:center;gap:8px}
+.tbtn.run{background:var(--acc);color:#fff}
+.tbtn.fin{background:var(--acc);color:#fff;animation:pulse 1s steps(2) infinite}
+@keyframes pulse{50%{opacity:.55}}
+.cook .tl{max-width:900px;margin:12px auto 0;width:100%;display:flex;flex-wrap:wrap;gap:8px}
+
+/* Drucken: nur das Rezept */
+@media print{
+ body>*:not(#detail){display:none!important}
+ #detail{position:static!important;background:none!important;display:block!important}
+ #detail .sheet{width:100%;max-height:none;overflow:visible;box-shadow:none;border:0;padding:0;background:#fff;color:#000}
+ #detail .x,#detail .acts,#detail .dcook,#detail .por button,#detail .gal{display:none!important}
+ .dhero video{display:none}
+ .dhero img{max-height:260px;object-fit:cover}
+}
+</style>
 <div id="cookV" class="cook" hidden></div>
 <div class="ov" id="conf" hidden><div class="sheet confirm" id="confIn"></div></div>
 <style>
@@ -476,7 +586,11 @@ const DESIGNS=[
  {id:'warm',name:'Warm & analog',sub:'Karteikarten auf Papier',c:['#f4ecdc','#c2452d','#566428','#fffaf0']},
  {id:'modern',name:'Modern & bildlastig',sub:'Große Fotos, dunkel',c:['#121214','#ff6a4d','#7ee0b5','#1c1c21']},
  {id:'bistro',name:'Bistro klassisch',sub:'Restaurant-Look mit Fotorahmen',c:['#f2eadb','#4f8a32','#e8961c','#a89a5b']},
- {id:'minimal',name:'Clean & minimal',sub:'Schnell, ruhig, viel Weiß',c:['#ffffff','#2f7d4f','#e7e7e7','#121212']}];
+ {id:'minimal',name:'Clean & minimal',sub:'Schnell, ruhig, viel Weiß',c:['#ffffff','#2f7d4f','#e7e7e7','#121212']},
+ {id:'pinwand',name:'Pinwand',sub:'Versetzte Foto-Kacheln wie bei Pinterest',c:['#f6f1ea','#d93f27','#3f7a4a','#ffffff']},
+ {id:'buch',name:'Buchseite',sub:'Schwarz auf Weiß, feine Linien, Serifen',c:['#ffffff','#111111','#8a6d3b','#f4f3f0']},
+ {id:'kueche',name:'Küchenmodus',sub:'Dunkel, große Zeilen, große Knöpfe',c:['#15181a','#5fd08a','#e8b84a','#1f2326']},
+ {id:'almanach',name:'Almanach',sub:'Warmes Papier, kräftiges Rot, harte Schatten',c:['#f3e9d2','#d4401c','#3d5a2a','#fbf4e2']}];
 const DEFAULT_GROUPS=[
  {id:'g-wer',name:'Für wen',cats:[['Familie','#c2452d'],['Gäste','#8a4fbf'],['Kinder','#e0a020'],['Nur ich','#3a7bd5']]},
  {id:'g-art',name:'Art',cats:[['Vegetarisch','#4c9a2a'],['Vegan','#2f7d4f'],['Fleisch','#a8322d'],['Fisch','#2b7fa8']]},
@@ -719,14 +833,13 @@ function renderGrid(){
  if(all.length&&!list.length){$('#emptyT').textContent='Nichts gefunden';$('#emptyP').textContent='Kein Rezept passt zu deiner Suche oder diesem Filter.';$('#emptyAdd').hidden=true}
  else{$('#emptyT').textContent='Noch keine Rezepte';$('#emptyP').textContent='Schick einen Link von TikTok, Instagram oder einer Website rein, lade ein Foto oder Video hoch oder schreib dein eigenes Rezept.';$('#emptyAdd').hidden=false}
 }
-function renderAll(){renderFilters();renderGrid();$('#bnAll').setAttribute('aria-pressed',S.filter!=='fav');$('#bnFav').setAttribute('aria-pressed',S.filter==='fav');if(!$('#detail').hidden&&S.openId){if(S.docs[S.openId])renderDetail(S.openId);else closeOv('#detail')}}
+function renderAll(){renderCart();renderFilters();renderGrid();$('#bnAll').setAttribute('aria-pressed',S.filter!=='fav');$('#bnFav').setAttribute('aria-pressed',S.filter==='fav');if(!$('#detail').hidden&&S.openId){if(S.docs[S.openId])renderDetail(S.openId);else closeOv('#detail')}}
 $('#grid').addEventListener('click',e=>{const c=e.target.closest('[data-open]');if(c)openDetail(c.dataset.open)});
 $('#hero').addEventListener('click',()=>{const id=$('#hero').dataset.open;if(id&&S.docs[id])openDetail(id)});
 $('#menuBtn').onclick=$('#bnMenu').onclick=()=>openOv('#menu');
 $('#bnAdd').onclick=()=>openEditor();
 $('#bnAll').onclick=()=>{S.filter='all';renderAll();scrollTo({top:0,behavior:'smooth'})};
 $('#bnFav').onclick=()=>{S.filter='fav';renderAll();scrollTo({top:0,behavior:'smooth'})};
-$('#bnSearch').onclick=()=>{scrollTo({top:0});setTimeout(()=>$('#q').focus(),50)};
 $('#addBtn').onclick=$('#emptyAdd').onclick=()=>openEditor();
 
 /* ---------- Mengen & Portionen ---------- */
@@ -777,8 +890,11 @@ function renderDetail(id){
  <div class="tags">${`<span class="tag">${esc(PLAT[r.platform]||'Rezept')}</span>`+(T?'<span class="tag">Übersetzt</span>':'')+cats.map(c=>`<span class="tag" style="background:${esc(c.color)};color:#fff">${esc(c.name)}</span>`).join('')}</div>
  <div class="acts">
   ${okUrl(r.url)?`<a class="btn pri" href="${esc(r.url)}" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>${['tiktok','instagram','youtube','facebook'].includes(r.platform)?'Video öffnen':'Seite öffnen'}</a>`:''}
+  ${(r.ingredients||[]).length?'<button class="btn" id="dCart">Auf die Einkaufsliste</button>':''}
   <button class="btn" id="dFav">${r.fav?'♥ Favorit':'♡ Favorit'}</button>
   <button class="btn" id="dTr"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 7-6 9"/><path d="m13 20 4-9 4 9M14.5 17h5"/></svg>${T?'Original anzeigen':trOk(r0,L)?'Übersetzung anzeigen':isTrPending(r0)?'Übersetze …':'Übersetzen'}</button>
+  ${navigator.share?'<button class="btn" id="dShare">Teilen</button>':''}
+  <button class="btn" id="dPrint">Drucken</button>
   <button class="btn" id="dEdit">Bearbeiten</button>
   <button class="btn ghost" id="dDel">Löschen</button></div>
  ${(r.ingredients||[]).length||(r.steps||[]).length?`<div class="cols"><section><h3>Zutaten ${base?`<span class="por"><button id="pM" aria-label="Weniger Portionen">−</button>${fmt(cur)} Port.<button id="pP" aria-label="Mehr Portionen">+</button></span>`:''}</h3>${base&&cur!==base?`<p class="small" style="margin:-4px 0 6px"><span data-raw>${esc(fmt(cur))} / ${esc(fmt(base))}</span> · <span>umgerechnet vom Original</span></p>`:''}${!r.portions&&MT(r).servings?'<p class="small" style="margin:-4px 0 6px">Portionen ≈ geschätzt</p>':''}<ul class="ing">${ings||'<li class="small">Keine Zutaten eingetragen.</li>'}</ul></section>
@@ -789,6 +905,9 @@ function renderDetail(id){
  ${r.caption?`<details style="margin-top:16px"><summary class="small">Original-Beschreibung</summary><div class="notes" style="margin-top:8px" data-raw>${esc(r.caption)}</div></details>`:''}
  ${(r.steps||[]).length?'<div class="dcook"><button class="btn pri" id="dCook">Jetzt kochen</button></div>':''}`;
  const q=s=>$('#detailIn').querySelector(s);
+ if(q('#dCart'))q('#dCart').onclick=()=>addRecipeToCart(id);
+ if(q('#dShare'))q('#dShare').onclick=()=>{const tx=(r.title||'')+'\n\n'+(r.ingredients||[]).map(i=>'• '+[scaleAmt(i.amount,k),i.unit,i.name].filter(Boolean).join(' ')).join('\n')+'\n\n'+(r.steps||[]).map((x,n)=>(n+1)+'. '+x.text).join('\n');navigator.share({title:r.title||'Rezept',text:tx}).catch(()=>{})};
+ q('#dPrint').onclick=()=>window.print();
  q('#dEdit').onclick=()=>{closeOv('#detail');openEditor(id)};
  q('#dFav').onclick=async()=>{try{await put(id,{...S.docs[id],fav:!r.fav})}catch(e){toast('Speichern fehlgeschlagen')}};
  q('#dDel').onclick=async()=>{if(await ask('Rezept löschen?','„'+(r.title||'Ohne Titel')+'“ wird endgültig gelöscht.','Löschen')){closeOv('#detail');try{await del(id);toast('Rezept gelöscht')}catch(e){toast('Löschen fehlgeschlagen')}}};
@@ -831,16 +950,18 @@ let CK=null,WL=null;
 async function keepAwake(){try{if('wakeLock' in navigator){WL=await navigator.wakeLock.request('screen')}}catch(e){WL=null}}
 document.addEventListener('visibilitychange',()=>{if(CK&&document.visibilityState==='visible')keepAwake()});
 function openCook(r){if(r.id&&S.docs[r.id])put(r.id,{...S.docs[r.id],cooked:Date.now()}).catch(()=>{});CK={r,i:0,ing:false,k:S.curK||1};$('#cookV').hidden=false;document.body.style.overflow='hidden';keepAwake();drawCook()}
-function closeCook(){$('#cookV').hidden=true;CK=null;try{WL&&WL.release()}catch(e){}WL=null;if([...document.querySelectorAll('.ov')].every(o=>o.hidden))document.body.style.overflow=''}
+function closeCook(){if(CK&&CK.iv)clearInterval(CK.iv);$('#cookV').hidden=true;CK=null;try{WL&&WL.release()}catch(e){}WL=null;if([...document.querySelectorAll('.ov')].every(o=>o.hidden))document.body.style.overflow=''}
 function drawCook(){const s=CK.r.steps,n=s.length,i=CK.i;const done=S.done&&S.done.set||new Set();
  const ings=(CK.r.ingredients||[]).map((x,ix)=>`<li data-ix="${ix}" class="${done.has(ix)?'done':''}"><span class="am">${esc(scaleAmt(x.amount,CK.k||1))} ${esc(x.unit||'')}</span><span data-raw>${esc(x.name)}</span></li>`).join('');
  $('#cookV').innerHTML=`<div class="ct"><h2>${esc(CK.r.title||'')}</h2>${ings?`<button class="btn sm" id="ckI">${CK.ing?'Zutaten ausblenden':'Zutaten'}</button>`:''}<button class="x" id="ckX" aria-label="Kochmodus beenden">✕</button></div><div class="bar"><i style="width:${(i+1)/n*100}%"></i></div>
  ${CK.ing?`<div class="ckIng"><ul class="ing">${ings}</ul></div>`:''}
  <div class="big"><div class="num">Schritt ${i+1} von ${n}</div><div class="txt" data-raw>${esc(s[i].text)}</div></div>
+ ${cookTimersHtml()}
  <div class="nav"><button class="btn" id="ckP" ${i?'':'disabled'}>Zurück</button><button class="btn pri" id="ckN">${i<n-1?'Weiter':'Fertig'}</button></div>
  <div class="wl">${WL?'Bildschirm bleibt an · ':''}Wischen zum Blättern</div>`;
  $('#ckX').onclick=closeCook;$('#ckP').onclick=()=>{CK.i--;drawCook()};$('#ckN').onclick=()=>{if(i<n-1){CK.i++;drawCook()}else closeCook()};
  if($('#ckI'))$('#ckI').onclick=()=>{CK.ing=!CK.ing;drawCook()};
+ bindCookTimers();
  $('#cookV').querySelectorAll('.ing li[data-ix]').forEach(li=>li.onclick=()=>{if(!S.done)return;const x=+li.dataset.ix;S.done.set.has(x)?S.done.set.delete(x):S.done.set.add(x);li.classList.toggle('done')});
 }
 let tx=null;
@@ -848,6 +969,98 @@ $('#cookV').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:
 $('#cookV').addEventListener('touchend',e=>{if(tx==null||!CK)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)<60)return;
  if(dx<0&&CK.i<CK.r.steps.length-1){CK.i++;drawCook()}else if(dx>0&&CK.i>0){CK.i--;drawCook()}});
 document.addEventListener('keydown',e=>{if(!CK)return;if(e.key==='ArrowRight'&&CK.i<CK.r.steps.length-1){CK.i++;drawCook()}if(e.key==='ArrowLeft'&&CK.i>0){CK.i--;drawCook()}});
+
+/* ---------- Einkaufsliste (pro Account, in den Einstellungen gespeichert) ---------- */
+const cartList=()=>Array.isArray(S.settings&&S.settings.cart)?S.settings.cart:[];
+async function saveCart(c){
+ if(!S.settings){toast('Bitte erst anmelden');return}
+ S.settings={...S.settings,cart:c};renderCart();
+ try{await put('settings',{kind:'settings',...S.settings})}catch(e){toast('Speichern fehlgeschlagen')}
+}
+function cartAdd(list,i,k,title){
+ const name=(i.name||'').trim();if(!name)return list;
+ const n=num(i.amount);const a=n==null?null:n*k;const u=(i.unit||'').trim();
+ const key=name.toLowerCase()+'|'+u.toLowerCase();
+ const ex=list.find(x=>!x.done&&x.key===key&&((x.a==null)===(a==null)));
+ if(ex){if(a!=null)ex.a+=a;if(!ex.from.includes(title))ex.from.push(title);return list}
+ list.push({id:uid(),key,name,a,u,t:a==null?(i.amount||''):'',from:[title],done:false});return list;
+}
+async function addRecipeToCart(id){
+ const r=S.docs[id];if(!r)return;
+ const k=S.curK||1;const skip=S.done&&S.done.id===id?S.done.set:new Set();
+ let list=cartList().map(x=>({...x,from:[...(x.from||[])]}));let n=0;
+ (r.ingredients||[]).forEach((i,ix)=>{if(skip.has(ix))return;list=cartAdd(list,i,k,r.title||'Rezept');n++});
+ if(!n){toast('Alle Zutaten sind schon abgehakt');return}
+ await saveCart(list);toast(n+' Zutaten auf der Einkaufsliste');
+}
+const cartTxt=x=>x.a!=null?fmt(x.a)+(x.u?' '+x.u:''):[x.t,x.u].filter(Boolean).join(' ');
+function renderCart(){
+ const c=cartList();const open=c.filter(x=>!x.done).length;
+ document.querySelectorAll('.cartb').forEach(b=>{b.textContent=open||''});
+ if($('#cart').hidden)return;
+ const sorted=[...c.filter(x=>!x.done),...c.filter(x=>x.done)];
+ $('#cartIn').innerHTML=`<div class="shead"><h2>Einkaufsliste</h2><button class="x" data-close aria-label="Schließen">✕</button></div>`+
+ (c.length?`<div>${sorted.map(x=>`<div style="display:flex;align-items:center"><button class="citem" data-ci="${esc(x.id)}" aria-pressed="${!!x.done}"><span class="bx">✓</span><span class="ct1"><span data-raw>${esc((cartTxt(x)+' '+x.name).trim())}</span>${(x.from||[]).length?`<small data-raw>${esc(x.from.join(', '))}</small>`:''}</span></button><button class="rm" data-cr="${esc(x.id)}" aria-label="Entfernen">✕</button></div>`).join('')}</div>
+ <div class="cacts"><button class="btn" id="cCopy">Liste kopieren</button><button class="btn" id="cDone"${c.some(x=>x.done)?'':' disabled'}>Erledigtes entfernen</button><button class="btn ghost" id="cAll">Alles leeren</button></div>`
+ :`<div class="cempty"><p>Die Liste ist leer.</p><p class="small">Öffne ein Rezept und tippe auf „Auf die Einkaufsliste“. Zutaten, die du schon hast, hakst du vorher einfach ab.</p></div>`);
+}
+function openCart(){renderCart();openOv('#cart')}
+$('#cart').addEventListener('click',async e=>{
+ const t=e.target.closest('[data-ci]');
+ if(t){await saveCart(cartList().map(x=>x.id===t.dataset.ci?{...x,done:!x.done}:x));return}
+ const r=e.target.closest('[data-cr]');
+ if(r){await saveCart(cartList().filter(x=>x.id!==r.dataset.cr));return}
+ if(e.target.closest('#cDone')){await saveCart(cartList().filter(x=>!x.done));return}
+ if(e.target.closest('#cAll')){if(await ask('Liste leeren?','Alle Einträge der Einkaufsliste werden gelöscht.','Leeren'))await saveCart([]);return}
+ if(e.target.closest('#cCopy')){const txt=cartList().filter(x=>!x.done).map(x=>'• '+(cartTxt(x)+' '+x.name).trim()).join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('Liste kopiert')}catch(err){toast('Kopieren nicht möglich')}}
+});
+$('#bnCart').onclick=$('#cartBtn').onclick=openCart;
+
+/* ---------- Kochmodus: Timer pro Schritt ---------- */
+const TM_RE=/(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*(\d+(?:[.,]\d+)?))?\s*(Stunden?|Std\.?|h\b|Minuten?|Min\.?|Sekunden?|Sek\.?|dakika|saat|saniye|minutes?|hours?|seconds?)/gi;
+function stepTimers(t){
+ const out=[];const seen=new Set();let m;TM_RE.lastIndex=0;
+ while((m=TM_RE.exec(t||''))){
+  const v=parseFloat((m[2]||m[1]).replace(',','.'));const u=m[3].toLowerCase();
+  const sec=/^(stunde|std|h$|saat|hour)/.test(u)?v*3600:/^(sek|saniye|second)/.test(u)?v:v*60;
+  if(sec<10||sec>43200||seen.has(sec))continue;seen.add(sec);out.push({sec:Math.round(sec),label:m[0].trim()});
+ }
+ return out;
+}
+const mmss=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+function beep(){
+ try{const a=CK&&CK.ac;if(a){[0,.35,.7].forEach(d=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime+d);o.start(a.currentTime+d);o.stop(a.currentTime+d+.22)})}}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate([300,120,300,120,300])}catch(e){}
+}
+function cookTimersHtml(){
+ const cur=stepTimers(CK.r.steps[CK.i].text);
+ const run=(CK.timers||[]);
+ const starts=cur.filter(c=>!run.some(t=>t.key===CK.i+':'+c.sec)).map(c=>`<button class="tbtn" data-tm="${c.sec}" data-lab="${esc(c.label)}">⏱ ${esc(c.label)} starten</button>`).join('');
+ const list=run.map(t=>`<button class="tbtn ${t.fin?'fin':'run'}" data-tk="${esc(t.key)}" aria-label="Timer beenden">⏱ <span data-raw>${esc(t.label)}</span> · <span data-t>${t.fin?'Fertig':mmss((t.end-Date.now())/1000)}</span></button>`).join('');
+ return starts||list?`<div class="ckT">${starts}</div><div class="tl">${list}</div>`:'';
+}
+function bindCookTimers(){
+ const v=$('#cookV');
+ v.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{
+  try{CK.ac=CK.ac||new(window.AudioContext||window.webkitAudioContext)();CK.ac.resume&&CK.ac.resume()}catch(e){}
+  const sec=+b.dataset.tm;CK.timers=CK.timers||[];
+  CK.timers.push({key:CK.i+':'+sec,label:b.dataset.lab,end:Date.now()+sec*1000,fin:false});
+  if(!CK.iv)CK.iv=setInterval(tickCook,500);
+  drawCook();
+ });
+ v.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{CK.timers=CK.timers.filter(t=>t.key!==b.dataset.tk);drawCook()});
+}
+function tickCook(){
+ if(!CK||!CK.timers){return}
+ let redraw=false;
+ CK.timers.forEach(t=>{
+  const left=(t.end-Date.now())/1000;
+  if(left<=0&&!t.fin){t.fin=true;beep();toast('Timer fertig: '+t.label);redraw=true}
+  if(!t.fin){const el=document.querySelector('[data-tk="'+t.key+'"] [data-t]');if(el)el.textContent=mmss(left)}
+ });
+ if(redraw)drawCook();
+}
 
 /* ---------- Editor ---------- */
 let E=null;
