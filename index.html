@@ -539,8 +539,16 @@ $('#dpick').addEventListener('click',async e=>{const b=e.target.closest('[data-d
 
 /* ---------- UI helpers ---------- */
 let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2600)}
-function openOv(id){$(id).hidden=false;document.body.style.overflow='hidden'}
-function closeOv(id){$(id).hidden=true;if(![...document.querySelectorAll('.ov')].some(o=>!o.hidden)&&$('#cookV').hidden)document.body.style.overflow=''}
+/* Zurück-Taste (Android): offene Fenster haben einen History-Eintrag */
+let HIST=false,HIGN=0;
+const anyOpen=()=>!$('#cookV').hidden||[...document.querySelectorAll('.ov')].some(o=>!o.hidden);
+function histPush(){if(!HIST){HIST=true;try{history.pushState({ov:1},'')}catch(e){}}}
+function histSync(){if(HIST&&!anyOpen())setTimeout(()=>{if(HIST&&!anyOpen()){HIST=false;HIGN++;try{history.back()}catch(e){HIGN--}}},0)}
+window.addEventListener('popstate',()=>{if(HIGN>0){HIGN--;return}HIST=false;
+ if(!$('#cookV').hidden)closeCook();else{const o=[...document.querySelectorAll('.ov')].reverse().find(o=>!o.hidden);if(o)closeOv('#'+o.id)}
+ if(anyOpen())histPush()});
+function openOv(id){$(id).hidden=false;document.body.style.overflow='hidden';histPush()}
+function closeOv(id){$(id).hidden=true;if(![...document.querySelectorAll('.ov')].some(o=>!o.hidden)&&$('#cookV').hidden)document.body.style.overflow='';histSync()}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c){closeOv('#'+c.closest('.ov').id);return}
  if(e.target.classList.contains('ov')&&e.target.id!=='editor')closeOv('#'+e.target.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#cookV').hidden){closeCook();return}const o=[...document.querySelectorAll('.ov')].reverse().find(o=>!o.hidden);if(o)closeOv('#'+o.id)}});
@@ -890,8 +898,8 @@ applyLang(lsGet('kb-lang')||((navigator.language||'').toLowerCase().startsWith('
 let CK=null,WL=null;
 async function keepAwake(){try{if('wakeLock' in navigator){WL=await navigator.wakeLock.request('screen')}}catch(e){WL=null}}
 document.addEventListener('visibilitychange',()=>{if(CK&&document.visibilityState==='visible')keepAwake()});
-function openCook(r){if(r.id&&S.docs[r.id])put(r.id,{...S.docs[r.id],cooked:Date.now()}).catch(()=>{});CK={r,i:0,ing:false,k:S.curK||1};$('#cookV').hidden=false;document.body.style.overflow='hidden';keepAwake();drawCook()}
-function closeCook(){if(CK&&CK.iv)clearInterval(CK.iv);$('#cookV').hidden=true;CK=null;try{WL&&WL.release()}catch(e){}WL=null;if([...document.querySelectorAll('.ov')].every(o=>o.hidden))document.body.style.overflow=''}
+function openCook(r){if(r.id&&S.docs[r.id])put(r.id,{...S.docs[r.id],cooked:Date.now()}).catch(()=>{});CK={r,i:0,ing:false,k:S.curK||1};$('#cookV').hidden=false;document.body.style.overflow='hidden';histPush();keepAwake();drawCook()}
+function closeCook(){if(CK&&CK.iv)clearInterval(CK.iv);$('#cookV').hidden=true;CK=null;try{WL&&WL.release()}catch(e){}WL=null;if([...document.querySelectorAll('.ov')].every(o=>o.hidden))document.body.style.overflow='';histSync()}
 function drawCook(){const s=CK.r.steps,n=s.length,i=CK.i;const done=S.done&&S.done.set||new Set();
  const ings=(CK.r.ingredients||[]).map((x,ix)=>`<li data-ix="${ix}" class="${done.has(ix)?'done':''}"><span class="am">${esc(scaleAmt(x.amount,CK.k||1))} ${esc(x.unit||'')}</span><span data-raw>${esc(x.name)}</span></li>`).join('');
  $('#cookV').innerHTML=`<div class="ct"><h2>${esc(CK.r.title||'')}</h2>${ings?`<button class="btn sm" id="ckI">${CK.ing?'Zutaten ausblenden':'Zutaten'}</button>`:''}<button class="x" id="ckX" aria-label="Kochmodus beenden">✕</button></div><div class="bar"><i style="width:${(i+1)/n*100}%"></i></div>
