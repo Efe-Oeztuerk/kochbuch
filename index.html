@@ -110,7 +110,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--rad);overflow:hidden;cursor:pointer;text-align:left;padding:0;display:flex;flex-direction:column;transition:transform .15s}
 .card:hover{transform:translateY(-2px)}
 .ph{aspect-ratio:4/3;background:var(--soft);position:relative;overflow:hidden;display:grid;place-items:center}
-.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
 .ph .ini{font-family:var(--fh);font-size:54px;color:var(--acc);opacity:.75}
 .ph .play{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;color:#fff}
 .cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
