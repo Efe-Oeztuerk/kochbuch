@@ -21,12 +21,8 @@
    LAYOUT: Kopfzeile mit Suche, Filterleiste, Raster; Bögen (Sheets) für Rezept, Editor, Kategorien, Kochmodus */
 :root{color-scheme:light dark}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-:root[data-design=warm]{--bg:light-dark(#f4ecdc,#1d1914);--card:light-dark(#fffaf0,#29221b);--ink:light-dark(#2b2118,#f1e7d6);--mut:light-dark(#7a6a58,#b9a891);--acc:light-dark(#c2452d,#e8735a);--acc2:light-dark(#566428,#b2c274);--line:light-dark(#e2d4ba,#40352a);--soft:light-dark(#efe4cf,#332a21);--rad:6px;--fh:'Fraunces',Georgia,serif;--fb:'Nunito Sans',system-ui,sans-serif}
-:root[data-design=modern]{color-scheme:dark;--bg:#121214;--card:#1c1c21;--ink:#f3f3f5;--mut:#9d9daa;--acc:#ff6a4d;--acc2:#7ee0b5;--line:#2d2d35;--soft:#25252c;--rad:18px;--fh:'Space Grotesk',system-ui,sans-serif;--fb:'Inter',system-ui,sans-serif}
-:root[data-design=bistro]{--bg:light-dark(#f2eadb,#1d1b15);--card:#fff;--ink:light-dark(#3b2f22,#efe6d4);--mut:light-dark(#7d6c55,#b8a98f);--acc:#e8961c;--acc2:#4c7a2e;--line:light-dark(#ddd0b6,#3a352a);--soft:light-dark(#e9dfca,#2b281f);--rad:3px;--fh:'Playfair Display',Georgia,serif;--fb:'Lora',Georgia,serif}
 :root[data-design=heft]{--bg:light-dark(#f7f0e3,#1c1712);--card:light-dark(#fffaf2,#272019);--ink:light-dark(#3b2a1e,#f2e8d8);--mut:light-dark(#8a6a4e,#bfa78a);--acc:light-dark(#c2452d,#e5765c);--acc2:light-dark(#6b7a2e,#b5c27a);--line:light-dark(#e8d9bf,#3c3228);--soft:light-dark(#f0e4cf,#30271e);--rad:16px;--fh:'Fraunces',Georgia,serif;--fb:'Nunito Sans',system-ui,sans-serif}
 :root[data-design=magazin]{--bg:light-dark(#f3f2ef,#151515);--card:light-dark(#fff,#1e1e1e);--ink:light-dark(#2b2b2b,#ededed);--mut:light-dark(#8b8b8b,#9d9d9d);--acc:light-dark(#a8835a,#d1ad84);--acc2:light-dark(#6d6d6d,#b0b0b0);--line:light-dark(#e2e0dc,#2f2f2f);--soft:light-dark(#ebe9e5,#262626);--rad:2px;--fh:'Josefin Sans',system-ui,sans-serif;--fb:'Lora',Georgia,serif}
-:root[data-design=minimal]{--bg:light-dark(#fff,#0f1011);--card:light-dark(#fff,#17191b);--ink:light-dark(#121212,#ececec);--mut:light-dark(#6b6b6b,#9c9c9c);--acc:light-dark(#2f7d4f,#6cc495);--acc2:light-dark(#2f7d4f,#6cc495);--line:light-dark(#e7e7e7,#2a2d30);--soft:light-dark(#f4f5f4,#1e2123);--rad:10px;--fh:'Inter',system-ui,sans-serif;--fb:'Inter',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--fb);overflow-x:clip;min-height:100vh}
 h1,h2,h3{font-family:var(--fh);line-height:1.1;margin:0;text-wrap:balance}
@@ -124,48 +120,12 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .tags{display:flex;flex-wrap:wrap;gap:4px}
 .tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--mut)}
 /* Warm: Karteikarten */
-[data-design=warm] .card{box-shadow:0 2px 0 var(--line);border-top:4px solid var(--acc)}
-[data-design=warm] .cb{border-top:1px dashed var(--line)}
-[data-design=warm] .ph img{filter:saturate(1.05) sepia(.08)}
 /* Modern: Foto-Feed */
-[data-design=modern] .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px}
-[data-design=modern] .card{aspect-ratio:3/4;border:0}
-[data-design=modern] .ph{position:absolute;inset:0;aspect-ratio:auto}
-[data-design=modern] .cb{position:absolute;inset:auto 0 0;padding:40px 14px 14px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff}
-[data-design=modern] .tag{background:rgba(255,255,255,.16);color:#eee}
-[data-design=modern] .ph .play{top:10px;bottom:auto}
-[data-design=modern] h3{font-size:20px}
 /* Minimal: Notizbuch-Liste */
-[data-design=minimal] .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:10px}
-[data-design=minimal] .card{flex-direction:row;border-radius:var(--rad)}
-[data-design=minimal] .card:hover{transform:none;border-color:var(--acc)}
-[data-design=minimal] .ph{width:104px;aspect-ratio:1;flex:none}
-[data-design=minimal] .ph .ini{font-size:34px}
-[data-design=minimal] .cb h3{font-size:17px;font-weight:600}
 /* Bistro: Restaurant-Look – grüne Kopfzeile, Papier, Fotorahmen, Banner-Bänder */
-[data-design=bistro] body{background:var(--bg) radial-gradient(light-dark(rgba(255,255,255,.55),rgba(255,255,255,.03)) 1px,transparent 1.5px) 0 0/7px 7px}
-[data-design=bistro] .top{background:linear-gradient(#4f8a32,#33621f);border-bottom:4px solid #2a4f19;color:#fff}
-[data-design=bistro] .brand h1{font-family:'Dancing Script',cursive;font-size:clamp(30px,4vw,40px);font-weight:700}
-[data-design=bistro] .brand svg{color:#f6d37a}
-[data-design=bistro] .top .btn:not(.pri){background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}
-[data-design=bistro] .search{background:#fff;color:#3b2f22;border-color:transparent}
-[data-design=bistro] .btn.pri{background:#e8961c;border-color:#d08313;color:#fff;text-transform:uppercase;letter-spacing:.04em;font-size:14px}
-[data-design=bistro] .chip[aria-pressed=true]{background:#4c7a2e;border-color:#4c7a2e;color:#fff}
-[data-design=bistro] .fsep{font-family:'Playfair Display',serif;font-style:italic;font-size:14px}
-[data-design=bistro] .grid{gap:28px 24px;padding:4px}
-[data-design=bistro] .card{background:#fff;color:#3b2f22;border:0;border-radius:2px;padding:9px 9px 0;box-shadow:0 8px 20px rgba(60,40,20,.2)}
-[data-design=bistro] .card:nth-child(odd){transform:rotate(-1.2deg)}
-[data-design=bistro] .card:nth-child(even){transform:rotate(1deg)}
-[data-design=bistro] .card:hover{transform:rotate(0) scale(1.02)}
-[data-design=bistro] .cb{text-align:center;align-items:center}
-[data-design=bistro] .cb h3{font-size:20px}
-[data-design=bistro] .src{color:#4c7a2e;font-style:italic}
-[data-design=bistro] .tag{background:#f2eadb;color:#7d6c55}
 .gtitle{display:none}
-[data-design=bistro] .gtitle{display:flex;justify-content:center;margin:6px 0 26px}
 .ribbon{position:relative;background:#a89a5b;color:#fff;font:700 clamp(18px,2.4vw,24px)/1 'Playfair Display',serif;text-transform:uppercase;letter-spacing:.06em;padding:12px 44px;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%,16px 50%);box-shadow:0 3px 0 #8a7d45}
 .hero{display:none}
-[data-design=bistro] .hero:not([hidden]){display:block;position:relative;margin:4px 0 34px;background:#fff;padding:10px;box-shadow:0 12px 30px rgba(60,40,20,.25);border-radius:2px;cursor:pointer}
 .hero img{display:block;width:100%;height:clamp(220px,42vw,420px);object-fit:cover}
 .hcap{position:absolute;right:clamp(16px,4vw,48px);bottom:clamp(16px,4vw,48px);width:min(360px,calc(100% - 32px));background:rgba(20,16,10,.78);color:#fff;padding:18px 20px}
 .hcap small{font-family:'Dancing Script',cursive;font-size:20px;color:#f6d37a}
@@ -444,9 +404,7 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 <style>
 /* ===== Neue Designs: Pinwand, Buchseite, Küchenmodus, Almanach ===== */
 :root[data-design=pinwand]{--bg:light-dark(#f6f1ea,#1c1916);--card:light-dark(#fff,#272320);--ink:light-dark(#2a2420,#f3ece4);--mut:light-dark(#7d7168,#b3a69a);--acc:light-dark(#d93f27,#f0705a);--acc2:light-dark(#3f7a4a,#8fcf9a);--line:light-dark(#e6dccf,#3a342f);--soft:light-dark(#efe7dc,#312c27);--rad:18px;--fh:'Fraunces',Georgia,serif;--fb:'Nunito Sans',system-ui,sans-serif}
-:root[data-design=buch]{--bg:light-dark(#fff,#141414);--card:light-dark(#fff,#1b1b1b);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#6a6a6a,#a3a3a3);--acc:light-dark(#111,#f2f2f2);--acc2:light-dark(#8a6d3b,#d1b27a);--line:light-dark(#dcdcdc,#333);--soft:light-dark(#f4f3f0,#222);--rad:0px;--fh:'Cormorant Garamond',Georgia,serif;--fb:'Work Sans',system-ui,sans-serif;font-variant-numeric:lining-nums}
 :root[data-design=kueche]{color-scheme:dark;--bg:#15181a;--card:#1f2326;--ink:#f1f4f2;--mut:#9aa6a0;--acc:#5fd08a;--acc2:#e8b84a;--line:#2f3639;--soft:#262c2f;--rad:14px;--fh:'Archivo',system-ui,sans-serif;--fb:'Archivo',system-ui,sans-serif}
-:root[data-design=almanach]{--bg:light-dark(#f3e9d2,#1f1a12);--card:light-dark(#fbf4e2,#2b2418);--ink:light-dark(#2a1f12,#f3e9d2);--mut:light-dark(#7a6548,#bba982);--acc:light-dark(#d4401c,#ee7a5a);--acc2:light-dark(#3d5a2a,#a9c97f);--line:light-dark(#2a1f12,#f3e9d2);--soft:light-dark(#eadcbc,#362d1d);--rad:2px;--fh:'Yeseva One',Georgia,serif;--fb:'Nunito Sans',system-ui,sans-serif}
 
 /* Pinwand: versetzte Foto-Kacheln wie bei Pinterest */
 [data-design=pinwand] .grid{display:block;columns:2 168px;column-gap:14px}
@@ -462,22 +420,6 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 [data-design=pinwand] .ph .ini{font-size:46px}
 
 /* Buchseite: Schwarz auf Weiß, feine Linien, Serifen */
-[data-design=buch] .top{border-bottom:3px double var(--ink);background:var(--bg)}
-[data-design=buch] .brand h1{font-weight:600;letter-spacing:.02em;font-size:clamp(26px,3.4vw,36px)}
-[data-design=buch] .search{border:0;border-bottom:1px solid var(--ink);background:transparent;padding:0 2px}
-[data-design=buch] .btn{border-color:var(--ink);background:transparent;font-weight:500;letter-spacing:.04em;text-transform:uppercase;font-size:13px}
-[data-design=buch] .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-[data-design=buch] .chip{border-radius:0;border-color:var(--line);background:transparent;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
-[data-design=buch] .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-[data-design=buch] .grid{grid-template-columns:repeat(auto-fill,minmax(min(46%,260px),1fr));gap:30px 18px}
-[data-design=buch] .card{background:transparent;border:0;overflow:visible}
-[data-design=buch] .card:hover{transform:none}
-[data-design=buch] .ph{aspect-ratio:1}
-[data-design=buch] .cb{padding:10px 0 0;align-items:center;text-align:center}
-[data-design=buch] .cb h3{font-size:21px;font-weight:600;line-height:1.15}
-[data-design=buch] .tag{border-radius:0;background:transparent;border:1px solid var(--line)}
-[data-design=buch] .sheet{border-radius:0}
-[data-design=buch] .ph .ini{font-style:italic}
 
 /* Küchenmodus: dunkel, Listenzeilen, große Tippflächen */
 [data-design=kueche] .btn{min-height:52px;font-weight:700}
@@ -497,22 +439,6 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 [data-design=kueche] .cook .txt{font-weight:600}
 
 /* Almanach: warmes Papier, kräftiges Rot, harte Schatten */
-[data-design=almanach] .top{border-bottom:3px solid var(--ink)}
-[data-design=almanach] .brand h1{font-weight:400;letter-spacing:.01em}
-[data-design=almanach] .btn,[data-design=almanach] .search,[data-design=almanach] .chip{border:2px solid var(--ink)}
-[data-design=almanach] .btn{box-shadow:3px 3px 0 var(--ink)}
-[data-design=almanach] .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
-[data-design=almanach] .btn.pri{color:#fff}
-[data-design=almanach] .chip{border-radius:2px}
-[data-design=almanach] .chip[aria-pressed=true]{background:var(--acc);border-color:var(--ink);color:#fff}
-[data-design=almanach] .grid{grid-template-columns:repeat(auto-fill,minmax(min(46%,250px),1fr));gap:22px 16px}
-[data-design=almanach] .card{border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
-[data-design=almanach] .card:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
-[data-design=almanach] .ph{border-bottom:2px solid var(--ink)}
-[data-design=almanach] .cb h3{font-size:19px;font-weight:400}
-[data-design=almanach] .tag{border:1px solid var(--ink);border-radius:2px;background:transparent;color:var(--ink)}
-[data-design=almanach] .bnav{border-top:3px solid var(--ink)}
-[data-design=almanach] .sheet{border:2px solid var(--ink)}
 
 /* Einkaufsliste */
 .cartb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;line-height:1}
@@ -583,14 +509,8 @@ const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Mat
 const DESIGNS=[
  {id:'heft',name:'Rezeptheft',sub:'Cremepapier, warme Fotos – Standard',c:['#f7f0e3','#c2452d','#6b7a2e','#fffaf2']},
  {id:'magazin',name:'Kochbuch-Magazin',sub:'Wie gedruckt: hell, große Fotos',c:['#f3f2ef','#2b2b2b','#a8835a','#ffffff']},
- {id:'warm',name:'Warm & analog',sub:'Karteikarten auf Papier',c:['#f4ecdc','#c2452d','#566428','#fffaf0']},
- {id:'modern',name:'Modern & bildlastig',sub:'Große Fotos, dunkel',c:['#121214','#ff6a4d','#7ee0b5','#1c1c21']},
- {id:'bistro',name:'Bistro klassisch',sub:'Restaurant-Look mit Fotorahmen',c:['#f2eadb','#4f8a32','#e8961c','#a89a5b']},
- {id:'minimal',name:'Clean & minimal',sub:'Schnell, ruhig, viel Weiß',c:['#ffffff','#2f7d4f','#e7e7e7','#121212']},
  {id:'pinwand',name:'Pinwand',sub:'Versetzte Foto-Kacheln wie bei Pinterest',c:['#f6f1ea','#d93f27','#3f7a4a','#ffffff']},
- {id:'buch',name:'Buchseite',sub:'Schwarz auf Weiß, feine Linien, Serifen',c:['#ffffff','#111111','#8a6d3b','#f4f3f0']},
- {id:'kueche',name:'Küchenmodus',sub:'Dunkel, große Zeilen, große Knöpfe',c:['#15181a','#5fd08a','#e8b84a','#1f2326']},
- {id:'almanach',name:'Almanach',sub:'Warmes Papier, kräftiges Rot, harte Schatten',c:['#f3e9d2','#d4401c','#3d5a2a','#fbf4e2']}];
+ {id:'kueche',name:'Küchenmodus',sub:'Dunkel, große Zeilen, große Knöpfe',c:['#15181a','#5fd08a','#e8b84a','#1f2326']},];
 const DEFAULT_GROUPS=[
  {id:'g-wer',name:'Für wen',cats:[['Familie','#c2452d'],['Gäste','#8a4fbf'],['Kinder','#e0a020'],['Nur ich','#3a7bd5']]},
  {id:'g-art',name:'Art',cats:[['Vegetarisch','#4c9a2a'],['Vegan','#2f7d4f'],['Fleisch','#a8322d'],['Fisch','#2b7fa8']]},
