@@ -329,6 +329,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .ing .am{font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ing .nn{color:var(--mut);font-weight:400;font-size:13px}
 .badge{font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--acc2);margin-left:6px;white-space:nowrap}
+.sq s{opacity:.6}.sq b{color:var(--acc);font-weight:700}
 .steps{padding-left:1.4em;margin:0}.steps li{margin:0 0 12px;padding-left:4px}
 .por{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-family:var(--fb);font-weight:600}
 .por button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--card)}
@@ -519,7 +520,7 @@ const DEFAULT_GROUPS=[
  {id:'g-gang',name:'Gang',cats:[['Frühstück','#d98b2b'],['Hauptgericht','#7a5c3e'],['Dessert','#d0567f'],['Snack','#6b7a8f']]}
 ].map(g=>({id:g.id,name:g.name,cats:g.cats.map(([n,c])=>({id:'c-'+uid().slice(0,8),name:n,color:c}))}));
 const PLAT={tiktok:'TikTok',instagram:'Instagram',youtube:'YouTube',pinterest:'Pinterest',facebook:'Facebook',web:'Website',photo:'Foto',video:'Video',text:'Eigenes Rezept'};
-const S={docs:{},settings:null,filter:'all',q:'',user:null,ready:false};
+const S={aiSteps:{},curP:0,docs:{},settings:null,filter:'all',q:'',user:null,ready:false};
 const CFG=window.KB_CONFIG||{};
 const sb=(()=>{try{return window.supabase&&/^https:/.test(CFG.url||'')&&CFG.key?window.supabase.createClient(CFG.url,CFG.key):null}catch(e){return null}})();
 const MEDIA=(CFG.url||'')+'/storage/v1/object/public/media/';
@@ -774,6 +775,20 @@ const UNITS='g|kg|mg|ml|l|cl|dl|EL|TL|Msp\\.?|Prise[n]?|Stk\\.?|Stück|Tasse[n]?
 const LINE_RE=new RegExp('^\\s*((?:\\d+(?:[.,]\\d+)?|\\d+\\/\\d+|\\d*\\s*[½¼¾⅓⅔])(?:\\s*[-–]\\s*\\d+(?:[.,]\\d+)?)?)\\s*(?:('+UNITS+')\\b\\.?)?\\s+(.+)$','i');
 function parseLine(l){const m=l.match(LINE_RE);if(!m)return{amount:'',unit:'',name:l.trim()};return{amount:m[1].trim(),unit:(m[2]||'').trim(),name:m[3].trim()}}
 const lineOf=i=>[i.amount,i.unit,i.name].filter(Boolean).join(' ');
+/* Mengen in den Schritten: Original + neue Menge ({{alt|neu}}). Erst ohne KI (Zahl + Einheit, Zutaten wie „3 Eier“), optional genauer mit Gemini */
+const STEP_NUM='(?:\\d+(?:[.,]\\d+)?(?:\\s*[½¼¾⅓⅔])?|\\d+\\/\\d+|[½¼¾⅓⅔])(?:\\s*[-–]\\s*\\d+(?:[.,]\\d+)?)?';
+const STEP_RE=new RegExp('(^|[^\\d.,/])('+STEP_NUM+')(\\s*(?:'+UNITS+')\\b\\.?)','gi');
+const escRe=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function markStep(text,k,ings){
+ if(!k||k===1)return text;
+ const sc=a=>{const p=String(a).trim().split(/\s*[-–]\s*/);const ns=p.map(num);return ns.some(n=>n==null)?null:ns.map(n=>fmt(n*k)).join('–')};
+ let out=text.replace(STEP_RE,(m,pre,a,u)=>{const n=sc(a);return n==null||n===String(a).trim()?m:pre+'{{'+String(a).trim()+u.replace(/\s+$/,'')+'|'+n+u.replace(/\s+$/,'')+'}}'});
+ (ings||[]).forEach(i=>{if(i.unit||!i.amount)return;const w=String(i.name||'').split(/[\s,(]+/)[0];const n=sc(i.amount);if(!w||n==null||n===String(i.amount).trim())return;
+  out=out.replace(new RegExp('(^|[^\\d.,/{|])'+escRe(String(i.amount).trim())+'(\\s+)('+escRe(w)+'\\w*)','g'),(m,pre,sp,nm)=>pre+'{{'+String(i.amount).trim()+sp+nm+'|'+n+sp+nm+'}}')});
+ return out}
+const stepHtml=t=>esc(t).replace(/\{\{([^|{}]*)\|([^|{}]*)\}\}/g,'<span class="sq"><s>$1</s> → <b>$2</b></span>');
+const aiKey=(id,cur)=>id+'|'+cur;
+function stepText(r,ix,k){const a=S.aiSteps&&S.aiSteps[aiKey(r.id||S.openId,S.curP)];return (a&&a[ix])||markStep(r.steps[ix].text,k,r.ingredients)}
 const SRCL={website:'Website',caption:'Beschreibung',bild:'Bild',video:'Video',text:'Text',gesagt:'gesagt'};
 
 /* ---------- Teilen-Knopf je nach Handy ---------- */
@@ -805,7 +820,7 @@ function renderDetail(id){
  const gal=(r.images||[]).filter(x=>x!==r.cover||r.video);
  S.done=S.done&&S.done.id===id?S.done:{id,set:new Set()};
  const ings=(r.ingredients||[]).map((i,ix)=>`<li data-ix="${ix}" class="${S.done.set.has(ix)?'done':''}"><span class="am">${esc(scaleAmt(i.amount,k))} ${esc(i.unit||'')}</span><span><span data-raw>${esc(i.name)}</span>${i.amount?'':' <span class="nn">(Menge nicht genannt)</span>'}${i.src?`<span class="badge" title="${esc(i.ev||'')}">${esc(SRCL[i.src]||i.src)}</span>`:''}</span></li>`).join('');
- const steps=(r.steps||[]).map(s=>`<li>${esc(s.text)}</li>`).join('');
+ S.curP=cur;const steps=(r.steps||[]).map((s,ix)=>`<li>${stepHtml(stepText({...r,id},ix,k))}</li>`).join('');
  $('#detailIn').innerHTML=`<div class="shead"><h2 data-raw>${esc(r.title||'Ohne Titel')}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
  ${hero}${gal.length?`<div class="gal">${gal.map(g=>`<img src="${esc(imgSrc(g))}" alt="" data-zoom="${esc(g)}">`).join('')}</div>`:''}
  <div class="stats" data-raw>${base?`<span class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-3-1.8-5.3-4.5-5.9"/></svg>${cntTxt(cur,'por')}</span>`:''}${(r.ingredients||[]).length?`<span class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></svg>${cntTxt(r.ingredients.length,'ing')}</span>`:''}${(r.steps||[]).length?`<span class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>${cntTxt(r.steps.length,'step')}</span>`:''}</div>
@@ -821,7 +836,7 @@ function renderDetail(id){
   <button class="btn" id="dEdit">Bearbeiten</button>
   <button class="btn ghost" id="dDel">Löschen</button></div>
  ${(r.ingredients||[]).length||(r.steps||[]).length?`<div class="cols"><section><h3>Zutaten ${base?`<span class="por"><button id="pM" aria-label="Weniger Portionen">−</button>${fmt(cur)} Port.<button id="pP" aria-label="Mehr Portionen">+</button></span>`:''}</h3>${base&&cur!==base?`<p class="small" style="margin:-4px 0 6px"><span data-raw>${esc(fmt(cur))} / ${esc(fmt(base))}</span> · <span>umgerechnet vom Original</span></p>`:''}${!r.portions&&MT(r).servings?'<p class="small" style="margin:-4px 0 6px">Portionen ≈ geschätzt</p>':''}<ul class="ing">${ings||'<li class="small">Keine Zutaten eingetragen.</li>'}</ul></section>
- <section><h3>Zubereitung</h3>${steps?`<ol class="steps" data-raw>${steps}</ol>`:'<p class="small">Keine Schritte eingetragen.</p>'}</section></div>`:`${isPending(r0)?'':'<p class="small">Noch keine Zutaten oder Schritte. Tippe auf „Bearbeiten“ und lass die KI das Rezept aus Beschreibung, Bildern oder Video erkennen.</p>'}`}
+ <section><h3>Zubereitung</h3>${steps&&k!==1?`<p class="small" style="margin:-4px 0 8px"><span>Mengen im Text: Original → neu</span> <button class="btn sm" id="dAiSteps">${S.aiSteps[aiKey(id,cur)]?'Mit KI angepasst ✓':'Mit KI genauer anpassen'}</button></p>`:''}${steps?`<ol class="steps" data-raw>${steps}</ol>`:'<p class="small">Keine Schritte eingetragen.</p>'}</section></div>`:`${isPending(r0)?'':'<p class="small">Noch keine Zutaten oder Schritte. Tippe auf „Bearbeiten“ und lass die KI das Rezept aus Beschreibung, Bildern oder Video erkennen.</p>'}`}
  ${isPending(r0)?'<div class="ainote bgnote"><span class="spin"></span><span>Die KI erkennt das Rezept gerade im Hintergrund. Du kannst die Seite schließen – Zutaten und Schritte erscheinen von selbst.</span></div>':r0.ai?`<div class="ainote"><b>Erkennung hat nicht geklappt:</b> <span data-raw>${esc(r0.aiErr||'')}</span> <button class="btn sm" id="dRetry">Nochmal versuchen</button></div>`:''}
  ${r.aiNote?`<div class="ainote">${esc(r.aiNote)}</div>`:''}
  ${r.notes?`<h3 style="margin:20px 0 8px;font-size:18px">Notizen</h3><div class="notes" data-raw>${esc(r.notes)}</div>`:''}
@@ -837,6 +852,9 @@ function renderDetail(id){
  if(q('#dCook'))q('#dCook').onclick=()=>openCook(r);
  q('#dTr').onclick=()=>translateRecipe(id);
  if(q('#dRetry'))q('#dRetry').onclick=async()=>{try{await put(id,{...S.docs[id],ai:'pending',aiAt:Date.now(),aiErr:null})}catch(e){}startBg(id)};
+ if(q('#dAiSteps'))q('#dAiSteps').onclick=async()=>{const key=aiKey(id,cur);if(S.aiSteps[key])return;const b=q('#dAiSteps');b.disabled=true;b.textContent='KI rechnet …';
+  try{const d=await fn('scale-steps',{from:base,to:cur,ingredients:(r.ingredients||[]).map(i=>({amount:i.amount||'',unit:i.unit||'',name:i.name||'',now:scaleAmt(i.amount,k)})),steps:(r.steps||[]).map(x=>x.text)});
+   const a=d&&d.result&&d.result.steps;if(!Array.isArray(a))throw new Error('Keine Antwort');S.aiSteps[key]=a.map(String);renderDetail(id)}catch(e){b.disabled=false;b.textContent='Mit KI genauer anpassen';toast(e.message||'Hat nicht geklappt')}};
  if(q('#pM')){q('#pM').onclick=()=>{S.scale=Math.max(1,cur-1);renderDetail(id)};q('#pP').onclick=()=>{S.scale=cur+1;renderDetail(id)}}
  $('#detailIn').querySelectorAll('.ing li[data-ix]').forEach(li=>li.onclick=()=>{const x=+li.dataset.ix;S.done.set.has(x)?S.done.set.delete(x):S.done.set.add(x);li.classList.toggle('done')});
  $('#detailIn').querySelectorAll('[data-zoom]').forEach(im=>im.onclick=()=>{const h=q('.dhero');if(h)h.innerHTML=`<img src="${esc(imgSrc(im.dataset.zoom))}" alt="">`});
@@ -878,7 +896,7 @@ function drawCook(){const s=CK.r.steps,n=s.length,i=CK.i;const done=S.done&&S.do
  const ings=(CK.r.ingredients||[]).map((x,ix)=>`<li data-ix="${ix}" class="${done.has(ix)?'done':''}"><span class="am">${esc(scaleAmt(x.amount,CK.k||1))} ${esc(x.unit||'')}</span><span data-raw>${esc(x.name)}</span></li>`).join('');
  $('#cookV').innerHTML=`<div class="ct"><h2>${esc(CK.r.title||'')}</h2>${ings?`<button class="btn sm" id="ckI">${CK.ing?'Zutaten ausblenden':'Zutaten'}</button>`:''}<button class="x" id="ckX" aria-label="Kochmodus beenden">✕</button></div><div class="bar"><i style="width:${(i+1)/n*100}%"></i></div>
  ${CK.ing?`<div class="ckIng"><ul class="ing">${ings}</ul></div>`:''}
- <div class="big"><div class="num">Schritt ${i+1} von ${n}</div><div class="txt" data-raw>${esc(s[i].text)}</div></div>
+ <div class="big"><div class="num">Schritt ${i+1} von ${n}</div><div class="txt" data-raw>${stepHtml(stepText({...CK.r,id:CK.r.id},i,CK.k||1))}</div></div>
  ${cookTimersHtml()}
  <div class="nav"><button class="btn" id="ckP" ${i?'':'disabled'}>Zurück</button><button class="btn pri" id="ckN">${i<n-1?'Weiter':'Fertig'}</button></div>
  <div class="wl">${WL?'Bildschirm bleibt an · ':''}Wischen zum Blättern</div>`;
