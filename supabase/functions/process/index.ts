@@ -82,13 +82,12 @@ Deno.serve(async (req) => {
     // Gratis-Server auf Render schon mal aufwecken (dauert sonst ~50 s), parallel zum Rest
     for (const u of [Deno.env.get("COBALT_URL"), Deno.env.get("CAPTION_URL") || "https://kochbuch-caption.onrender.com/"]) if (u) fetch(u).catch(() => {});
     try {
-      let caption = String(r.caption || ""), thumb = r.thumb || null, title = String(r.title || ""), author = String(r.author || "");
+      let caption = String(r.caption || ""), thumb = r.thumb || null, title = String(r.title || "");
       const url = String(r.url || "");
       if (url && !caption) {
         const li = await call("link-info", { url });
         caption = String(li.caption || "");
         if (li.thumb && !thumb) thumb = li.thumb;
-        if (li.author && !author) author = String(li.author).slice(0, 100);
         if (li.title && (!title || /-Rezept$/.test(title))) title = String(li.title);
       }
       const images: string[] = [];
@@ -116,7 +115,7 @@ Deno.serve(async (req) => {
       const miss = (res.missing || []).map(String).filter(Boolean);
       const aiNote = `Von der KI erkannt aus ${from}: ${ings.length} Zutaten${noAmt ? `, davon ${noAmt} ohne Mengenangabe` : ""}.${miss.length ? " Unklar: " + miss.slice(0, 4).join("; ") + "." : ""} Bitte kurz mit dem Video vergleichen.`;
       await save((cur) => {
-        const out = { ...cur, ai: null, aiErr: null, caption: cur.caption || caption, thumb: cur.thumb || thumb, author: cur.author || author, dish: res.dish ? String(res.dish).slice(0, 200) : cur.dish || "" };
+        const out = { ...cur, ai: null, aiErr: null, caption: cur.caption || caption, thumb: cur.thumb || thumb, dish: res.dish ? String(res.dish).slice(0, 200) : cur.dish || "" };
         // Nur leere Felder füllen – was der Nutzer inzwischen selbst eingetragen hat, bleibt.
         if (!(cur.ingredients || []).length) { out.ingredients = ings; out.aiNote = aiNote; }
         if (!(cur.steps || []).length && steps.length) out.steps = steps;

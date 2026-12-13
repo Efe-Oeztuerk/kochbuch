@@ -10,7 +10,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="/i18n.js"></script>
-<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Work+Sans:wght@400;500&family=Archivo:wght@500;700&family=Yeseva+One&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito+Sans:wght@400;600;700&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=Dancing+Script:wght@700&family=Playfair+Display:wght@600;700&family=Lora:wght@400;600&family=Josefin+Sans:wght@300;400;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: persönlich, appetitlich, aufgeräumt – ein Kochbuch, das man jeden Tag benutzt
    IDEA: drei Einbände für dasselbe Buch – Karteikasten (Warm), Foodblog-Feed (Modern), Notizbuch (Minimal)
@@ -108,7 +110,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--rad);overflow:hidden;cursor:pointer;text-align:left;padding:0;display:flex;flex-direction:column;transition:transform .15s}
 .card:hover{transform:translateY(-2px)}
 .ph{aspect-ratio:4/3;background:var(--soft);position:relative;overflow:hidden;display:grid;place-items:center}
-.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
 .ph .ini{font-family:var(--fh);font-size:54px;color:var(--acc);opacity:.75}
 .ph .play{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;color:#fff}
 .cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
@@ -307,8 +309,8 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
     <section class="dsec"><h3>Portionen</h3><p class="small">Alle Rezepte werden automatisch auf diese Anzahl umgerechnet – ganz ohne KI.</p><div class="lpick" id="ppick"></div></section>
     <section class="dsec"><h3>Design</h3><div class="dpick" id="dpick"></div></section>
     <section class="dsec"><h3>Kategorien</h3><p class="small">Lege fest, für wen ein Gericht ist, ob vegetarisch, mit Fleisch oder Fisch, und alles andere, was du brauchst.</p><button class="btn" id="catsBtn">Kategorien bearbeiten</button></section>
-    <section class="dsec"><h3>Dein Konto</h3><p class="small" id="acct"></p><div class="acts" style="margin:0"><button class="btn" id="logoutBtn">Abmelden</button><button class="btn" id="expBtn">Daten exportieren</button><button class="btn dng" id="delBtn">Konto löschen</button></div></section>
-    <section class="dsec"><h3>So kommen Rezepte rein</h3><p class="small">TikTok- und YouTube-Links: Die Beschreibung und das Vorschaubild werden automatisch geholt. Rezept-Websites: Zutaten und Schritte werden direkt aus der Seite übernommen. Instagram blockiert das oft – dann die Beschreibung einfügen oder Screenshots hochladen. Die KI liest nur Beschreibung, Bilder und Standbilder aus hochgeladenen Videos und erfindet nichts dazu.</p><p class="small"><b>Am Handy:</b> Seite im Browser öffnen und „Zum Startbildschirm hinzufügen“. Auf Android erscheint das Kochbuch dann direkt im Teilen-Menü von TikTok & Co.</p><p class="small">Die KI-Erkennung nutzt Google Gemini: Beschreibung, Bilder oder Video werden dafür an Google gesendet.</p></section>
+    <section class="dsec"><h3>Dein Konto</h3><p class="small" id="acct"></p><button class="btn" id="logoutBtn">Abmelden</button></section>
+    <section class="dsec"><h3>So kommen Rezepte rein</h3><p class="small">TikTok- und YouTube-Links: Die Beschreibung und das Vorschaubild werden automatisch geholt. Rezept-Websites: Zutaten und Schritte werden direkt aus der Seite übernommen. Instagram blockiert das oft – dann die Beschreibung einfügen oder Screenshots hochladen. Die KI liest nur Beschreibung, Bilder und Standbilder aus hochgeladenen Videos und erfindet nichts dazu.</p><p class="small"><b>Am Handy:</b> Seite im Browser öffnen und „Zum Startbildschirm hinzufügen“. Auf Android erscheint das Kochbuch dann direkt im Teilen-Menü von TikTok & Co.</p></section>
   </aside>
 </div>
 
@@ -486,7 +488,6 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 .abox .logo{width:56px;height:56px;color:var(--acc)}
 .abox .btn{width:100%;justify-content:center;margin-top:4px}
 .aerr{color:var(--acc);font-size:14px;min-height:20px;margin:6px 0}
-.alegal{font-size:13px;color:var(--mut);text-align:center;margin:6px 0 0}.alegal a,.srcl a,.legl a{color:inherit;text-decoration:underline}.srcl{margin:10px 0 0;font-size:13px;color:var(--mut)}.legl{display:flex;gap:14px;flex-wrap:wrap}.btn.dng{color:#b3261e;border-color:currentColor}
 .aswitch{background:none;border:0;color:var(--acc2);font-weight:700;padding:10px 0;min-height:44px;text-decoration:underline}
 </style>
 <div class="auth" id="auth" hidden><form class="abox" id="aform" novalidate>
@@ -501,7 +502,7 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
  <button type="button" class="aswitch" id="aSw">Noch kein Konto? Registrieren</button>
 </form></div>
 <div class="toast" id="toast" hidden></div>
-<script src="/vendor/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="/config.js"></script>
 
 <script>
@@ -563,8 +564,6 @@ const catById=id=>allCats().find(c=>c.id===id);
 const recipes=()=>Object.entries(S.docs).filter(([k,d])=>d&&d.kind==='recipe').map(([k,d])=>({...d,id:k})).sort((a,b)=>(b.created||0)-(a.created||0));
 
 /* ---------- Storage (pro Account, Supabase) ---------- */
-function srcLine(r){if(!okUrl(r.url))return'';let h='';try{h=new URL(r.url).hostname.replace(/^www\./,'')}catch(e){return''}
- return `<p class="srcl"><span>Quelle:</span> <a href="${esc(r.url)}" target="_blank" rel="noopener nofollow noreferrer" data-raw>${esc(h)}</a>${r.author?` · <span data-raw>${esc(r.author)}</span>`:''}<br><span>Rezept und Bilder gehören den jeweiligen Urhebern – nur für den privaten Gebrauch.</span></p>`}
 async function put(id,obj){
  if(!S.user)throw new Error('auth');
  if(id==='settings'){const {error}=await sb.from('settings').upsert({user_id:S.user.id,data:obj,updated_at:new Date().toISOString()});if(error)throw error;S.settings=obj}
@@ -594,11 +593,6 @@ async function onLogin(u){
  else{const t=x=>window.I18N?I18N.t(x):x;await saveSettings({groups:DEFAULT_GROUPS.map(g=>({...g,name:t(g.name),cats:g.cats.map(c=>({...c,name:t(c.name)}))})),design:document.documentElement.dataset.design,heft:1,lang:window.I18N?I18N.lang:'de'})}
  setStatus('');S.ready=true;renderPPick();renderAll();handleShare();pollBg();setTimeout(classifyMissing,3000);
 }
-$('#expBtn').onclick=()=>{const data={exportiert:new Date().toISOString(),hinweis:'Fotos und Videos liegen unter mediaBasis + Dateipfad.',mediaBasis:MEDIA,einstellungen:S.settings,rezepte:S.docs};
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download='kochbuch-export.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
-$('#delBtn').onclick=async()=>{closeOv('#menu');
- if(!await ask('Konto endgültig löschen?','Alle deine Rezepte, Fotos, Videos und dein Login werden unwiderruflich gelöscht. Tipp: Exportiere vorher deine Daten im Menü.','Endgültig löschen'))return;
- try{await fn('delete-account',{confirm:true});toast('Dein Konto wurde gelöscht');await sb.auth.signOut({scope:'local'})}catch(e){toast(e.message||'Löschen fehlgeschlagen')}};
 $('#logoutBtn').onclick=async()=>{closeOv('#menu');await sb.auth.signOut()};
 let reg=false;
 function showAuth(){$('#auth').hidden=false;document.body.style.overflow='hidden';setReg(false)}
@@ -841,7 +835,6 @@ function renderDetail(id){
  <div class="stats" data-raw>${base?`<span class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-3-1.8-5.3-4.5-5.9"/></svg>${cntTxt(cur,'por')}</span>`:''}${(r.ingredients||[]).length?`<span class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></svg>${cntTxt(r.ingredients.length,'ing')}</span>`:''}${(r.steps||[]).length?`<span class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>${cntTxt(r.steps.length,'step')}</span>`:''}</div>
  ${factsHtml(r0)}
  <div class="tags">${`<span class="tag">${esc(PLAT[r.platform]||'Rezept')}</span>`+(T?'<span class="tag">Übersetzt</span>':'')+cats.map(c=>`<span class="tag" style="background:${esc(c.color)};color:#fff">${esc(c.name)}</span>`).join('')}</div>
- ${srcLine(r)}
  <div class="acts">
   ${okUrl(r.url)?`<a class="btn pri" href="${esc(r.url)}" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>${['tiktok','instagram','youtube','facebook'].includes(r.platform)?'Video öffnen':'Seite öffnen'}</a>`:''}
   ${(r.ingredients||[]).length?'<button class="btn" id="dCart">Auf die Einkaufsliste</button>':''}
@@ -1034,7 +1027,7 @@ function openEditor(id){
  E={id:id||null,type:r?.type||'link',title:r?.title||'',url:r?.url||'',caption:r?.caption||'',
   images:(r?.images||[]).map(x=>({ref:x})),video:r?.video?{ref:r.video}:null,cover:r?.cover||null,coverBlob:null,thumb:r?.thumb||null,
   cats:new Set(r?.cats||[]),portions:r?.portions||'',ing:(r?.ingredients||[]).map(lineOf).join('\n'),steps:(r?.steps||[]).map(s=>s.text).join('\n'),
-  notes:r?.notes||'',meta:r?.meta||null,coverPick:pickOf(r),dish:r?.dish||'',gen:null,srcMap:Object.fromEntries((r?.ingredients||[]).filter(i=>i.src).map(i=>[lineOf(i),{src:i.src,ev:i.ev}])),aiNote:r?.aiNote||'',author:r?.author||'',fav:!!r?.fav,created:r?.created||Date.now()};
+  notes:r?.notes||'',meta:r?.meta||null,coverPick:pickOf(r),dish:r?.dish||'',gen:null,srcMap:Object.fromEntries((r?.ingredients||[]).filter(i=>i.src).map(i=>[lineOf(i),{src:i.src,ev:i.ev}])),aiNote:r?.aiNote||'',fav:!!r?.fav,created:r?.created||Date.now()};
  renderEditor();openOv('#editor');$('#editorIn').scrollTop=0;
 }
 function collect(){const v=s=>{const el=$('#editorIn').querySelector(s);return el?el.value:''};
@@ -1047,7 +1040,7 @@ function coverPicker(){
  if(E.thumb)items.push(opt('thumb',imgSrc(E.thumb),!!P.thumb,'Vorschaubild vom Link'));
  E.images.forEach((m,i)=>items.push(opt('img'+i,m.url||imgSrc(m.ref),P.img===i,'Bild '+(i+1))));
  const auto=!P.keep&&!P.gen&&!P.thumb&&P.img==null;
- return `<div class="fld"><span>Titelbild</span><div class="cpick"><button type="button" class="cpo gen" id="eGen"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span>Passendes Foto erzeugen</span></button>${items.join('')}</div><small id="eGenMsg">${auto?'Automatisch: Die KI nimmt ein echtes Essensfoto – Screenshots werden nie Titelbild. Gibt es keins, wird ein passendes Foto erzeugt.':'Tippe auf ein Bild, um es als Titelbild zu nehmen.'}</small><small>Beim Erzeugen eines Fotos wird der Gerichtname an den Bilddienst pollinations.ai gesendet.</small></div>`}
+ return `<div class="fld"><span>Titelbild</span><div class="cpick"><button type="button" class="cpo gen" id="eGen"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span>Passendes Foto erzeugen</span></button>${items.join('')}</div><small id="eGenMsg">${auto?'Automatisch: Die KI nimmt ein echtes Essensfoto – Screenshots werden nie Titelbild. Gibt es keins, wird ein passendes Foto erzeugt.':'Tippe auf ein Bild, um es als Titelbild zu nehmen.'}</small></div>`}
 function renderEditor(){
  const T=E.type,imgs=E.images,canAI=true;
  const groups=S.settings?.groups||[];
@@ -1120,7 +1113,6 @@ async function fetchLink(){
   const d=await fn('link-info',{url});if(!E)return;collect();const got=[];
   if(d.caption&&!E.caption.trim()){E.caption=d.caption;got.push('Beschreibung')}
   if(d.title&&!E.title.trim())E.title=d.title;
-  if(d.author&&!E.author)E.author=String(d.author).slice(0,100);
   if(d.thumb&&!E.thumb){E.thumb=d.thumb;got.push('Vorschaubild')}
   const rc=d.recipe;
   if(rc&&Array.isArray(rc.ingredients)&&rc.ingredients.length&&!E.ing.trim()){
@@ -1200,7 +1192,7 @@ async function saveEditor(){
   const ingredients=E.ing.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=parseLine(l),s=E.srcMap[l];return s?{...p,src:s.src,ev:s.ev}:p});
   const steps=E.steps.split('\n').map(l=>l.trim().replace(/^\d+[.)]\s*/,'')).filter(Boolean).map(text=>({text}));
   const doc={kind:'recipe',type:E.type,title:E.title.trim()||(url?PLAT[platform(url)]+'-Rezept':'Rezept'),url:E.type==='link'?url:(okUrl(url)?url:''),platform:E.type==='link'&&url?platform(url):E.type,
-   caption:E.caption||'',images,video,cover,thumb:E.thumb||null,cats:[...E.cats].filter(c=>catById(c)),portions:E.portions?Number(String(E.portions).replace(',','.'))||'':'',ingredients,steps,notes:E.notes||'',aiNote:E.aiNote||'',author:E.author||'',dish:E.dish||'',meta:E.meta||null,fav:E.fav,created:E.created,updated:Date.now()};
+   caption:E.caption||'',images,video,cover,thumb:E.thumb||null,cats:[...E.cats].filter(c=>catById(c)),portions:E.portions?Number(String(E.portions).replace(',','.'))||'':'',ingredients,steps,notes:E.notes||'',aiNote:E.aiNote||'',dish:E.dish||'',meta:E.meta||null,fav:E.fav,created:E.created,updated:Date.now()};
   const bg=!ingredients.length&&!!(doc.url||images.length||video)&&(!E.id||!!E.ai||S.docs[E.id]?.ai==='pending');
   if(bg){doc.ai='pending';doc.aiAt=Date.now();doc.aiErr=null;if(!E.coverPick&&!E.video)doc.cover=E.thumb||null}
   if(E.ai)E.ai.abort();
