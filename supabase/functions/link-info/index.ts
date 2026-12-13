@@ -101,6 +101,25 @@ function recipeFrom(html: string) {
   return null;
 }
 
+// Tageslimit pro Konto (und insgesamt) – schützt den KI-Schlüssel vor Missbrauch. Fehlt die Datenbank-Funktion, wird nicht blockiert.
+async function quota(sb: ReturnType<typeof createClient>, kind: string, perUser: number, cap: number) {
+  try {
+    const { data, error } = await sb.rpc("use_quota", { p_kind: kind, p_per_user: perUser, p_global_cap: cap });
+    if (error) { console.error("quota", error.message); return true; }
+    return data !== false;
+  } catch (_) { return true; }
+}
+const LIMIT_MSG = "Das Tageslimit ist erreicht – bitte morgen wieder versuchen.";
+
+// Nur öffentliche Webadressen holen (kein localhost, keine Adressen im internen Netz).
+function isPublicUrl(u: string) { try { return isPublicHost(new URL(u).hostname); } catch (_) { return false; } }
+function isPublicHost(host: string) {
+  const h = host.toLowerCase().replace(/\.$/, "");
+  if (!h.includes(".") || h === "localhost" || /\.(local|internal|localhost|lan|home|corp)$/.test(h)) return false;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(h) || h.includes(":") || /^\[/.test(h)) return false; // nur Namen, keine IP-Adressen
+  return true;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -115,6 +134,8 @@ Deno.serve(async (req) => {
   try { u = new URL(url); } catch (_) { return json({ error: "Ungültiger Link" }, 400); }
   if (u.protocol !== "https:") return json({ error: "Nur https-Links" }, 400);
   const host = u.hostname.toLowerCase();
+  if (!isPublicHost(host)) return json({ error: "Ungültiger Link" }, 400);
+  if (!await quota(sb, "link", 150, 6000)) return json({ error: LIMIT_MSG }, 429);
 
   const out: Record<string, unknown> = {};
   let thumbUrl = "";
@@ -169,7 +190,7 @@ Deno.serve(async (req) => {
   } catch (_e) { out.blocked = true; }
 
   // Vorschaubild in den eigenen Storage-Ordner kopieren (Links von TikTok & Co. laufen sonst ab).
-  if (thumbUrl && /^https:\/\//i.test(thumbUrl)) {
+  if (thumbUrl && /^https:\/\//i.test(thumbUrl) && isPublicUrl(thumbUrl)) {
     try {
       const r = await get(thumbUrl, 8000);
       const type = (r.headers.get("content-type") || "").split(";")[0];

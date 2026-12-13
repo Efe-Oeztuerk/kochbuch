@@ -9,6 +9,7 @@ Persönliches Kochbuch im Browser: Rezepte als Links (TikTok, Instagram, YouTube
 - `supabase/functions/`
   - `signup` – Registrierung mit Einladungscode (Secret `INVITE_CODE`), ohne Bestätigungs-Mail
   - `link-info` – holt Beschreibung + Vorschaubild (TikTok/YouTube oEmbed) und Rezepte aus Websites (JSON-LD)
+  - `delete-account` – löscht das Konto samt Dateien, Rezepten und Login (Knopf „Konto löschen“ im Menü)
   - `extract` – KI-Erkennung: Google Gemini im kostenlosen Tarif (Secret `GEMINI_API_KEY`, optional `GEMINI_MODEL`) liest Beschreibung, Bilder, Website-Text, YouTube-Videos und hochgeladene Videos inkl. Ton; alternativ Claude (`ANTHROPIC_API_KEY`)
 - `manifest.webmanifest` + `sw.js` – installierbar als App; auf Android erscheint das Kochbuch im Teilen-Menü
 
@@ -19,3 +20,9 @@ Persönliches Kochbuch im Browser: Rezepte als Links (TikTok, Instagram, YouTube
 ## Icons
 
 Die Symbole in `icons/` stammen aus [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) von Microsoft (3D-Variante, MIT-Lizenz).
+
+## Öffentlicher Betrieb
+- `impressum.html` und `datenschutz.html`: Platzhalter (gelb markiert) ausfüllen, Entwurfs-Kasten löschen. Kein Ersatz für Rechtsberatung.
+- `supabase/migrations/002_oeffentlich.sql` ausführen (Tageslimits für KI-Funktionen: Rezept erkennen 40/Tag, Übersetzen 60, Portionen 60, Einordnen 150, Link lesen 150, jeweils pro Konto; zusätzlich Gesamtgrenze pro Tag). Ohne die Migration laufen die Funktionen weiter, aber ohne Limit.
+- Edge Functions neu deployen: `delete-account` (neu), `extract`, `link-info`, `translate`, `scale-steps`, `process`.
+- Schriften (`fonts/`, SIL OFL) und `vendor/supabase.js` liegen lokal – es wird nichts von Google oder jsDelivr geladen.

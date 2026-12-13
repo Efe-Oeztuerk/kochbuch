@@ -145,6 +145,25 @@ async function pageText(url: string) {
   } catch (_) { return ""; }
 }
 
+// Tageslimit pro Konto (und insgesamt) – schützt den KI-Schlüssel vor Missbrauch. Fehlt die Datenbank-Funktion, wird nicht blockiert.
+async function quota(sb: ReturnType<typeof createClient>, kind: string, perUser: number, cap: number) {
+  try {
+    const { data, error } = await sb.rpc("use_quota", { p_kind: kind, p_per_user: perUser, p_global_cap: cap });
+    if (error) { console.error("quota", error.message); return true; }
+    return data !== false;
+  } catch (_) { return true; }
+}
+const LIMIT_MSG = "Das Tageslimit ist erreicht – bitte morgen wieder versuchen.";
+
+// Nur öffentliche Webadressen holen (kein localhost, keine Adressen im internen Netz).
+function isPublicUrl(u: string) { try { return isPublicHost(new URL(u).hostname); } catch (_) { return false; } }
+function isPublicHost(host: string) {
+  const h = host.toLowerCase().replace(/\.$/, "");
+  if (!h.includes(".") || h === "localhost" || /\.(local|internal|localhost|lan|home|corp)$/.test(h)) return false;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(h) || h.includes(":") || /^\[/.test(h)) return false; // nur Namen, keine IP-Adressen
+  return true;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const SB_URL = Deno.env.get("SUPABASE_URL")!;
@@ -163,6 +182,7 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch (_) { return json({ error: "Ungültige Anfrage" }, 400); }
   // Nur einordnen (für schon gespeicherte Rezepte): kurzer Text-Aufruf, kein Video – spart Tokens
   if (body.classify && gemini) {
+    if (!await quota(sb, "classify", 150, 6000)) return json({ error: LIMIT_MSG }, 429);
     const rc = body.recipe || {};
     const txt = `Ordne dieses Rezept ein. Antworte NUR mit JSON {"meta":{...}}.\n${META}\nREZEPT:\nTitel: ${String(rc.title || "").slice(0, 200)}\nZutaten:\n${(Array.isArray(rc.ingredients) ? rc.ingredients : []).slice(0, 60).map(String).join("\n")}\nSchritte:\n${(Array.isArray(rc.steps) ? rc.steps : []).slice(0, 40).map(String).join("\n").slice(0, 6000)}`;
     for (const model of [Deno.env.get("GEMINI_MODEL"), "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-flash-latest"].filter((m, i, l) => m && l.indexOf(m) === i) as string[]) {
@@ -176,12 +196,13 @@ Deno.serve(async (req) => {
     }
     return json({ error: "Einordnen fehlgeschlagen" }, 502);
   }
+  if (!await quota(sb, "extract", 40, 1500)) return json({ error: LIMIT_MSG }, 429);
   const images: string[] = (Array.isArray(body.images) ? body.images : []).filter((d: unknown) => typeof d === "string" && (d as string).length < 4_000_000).slice(0, 8);
   const caption = String(body.caption || "").slice(0, 12000);
   const url = typeof body.url === "string" && /^https:\/\//i.test(body.url) ? body.url : "";
   const youtube = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(url) ? url : "";
   const social = /tiktok\.com|instagram\.com|facebook\.com|fb\.watch|pinterest\.|pin\.it/i.test(url);
-  const page = url && !youtube && !social ? await pageText(url) : "";
+  const page = url && !youtube && !social && isPublicUrl(url) ? await pageText(url) : "";
 
   // Hochgeladenes Video (nur eigener Ordner) für Gemini laden – mit Ton.
   let video: { mime: string; data: string } | null = null;
