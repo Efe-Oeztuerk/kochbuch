@@ -662,7 +662,7 @@ async function openGroup(gid){const g=GROUPS.find(x=>x.id===gid);if(!g)return;GC
  const own=g.owner===S.user.id,mem=m.data||[],rec=r.data||[];
  $('#grpIn').innerHTML=`<div class="shead"><h2 data-raw>👥 ${esc(g.name)}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
  <h3 style="margin:8px 0">Mitglieder</h3>
- <div class="tags" data-raw>${mem.map(x=>`<span class="tag">${esc(x.display_name)}${x.user_id===g.owner?' ★':''}${own&&x.user_id!==S.user.id?` <a href="#" data-rm="${esc(x.user_id)}" aria-label="Entfernen">✕</a>`:''}</span>`).join('')}</div>
+ <div class="tags" data-raw>${mem.map(x=>`<span class="tag">${esc(x.display_name)}${x.user_id===g.owner?' ★':''}${own&&x.user_id!==S.user.id?` <a href="#" style="color:inherit;text-decoration:none;margin-left:4px" data-rm="${esc(x.user_id)}" aria-label="Entfernen">✕</a>`:''}</span>`).join('')}</div>
  ${own?`<div style="display:flex;gap:6px;margin:10px 0"><input id="gAdd" class="inp" placeholder="Benutzername hinzufügen" autocapitalize="none" autocomplete="off" style="flex:1"><button class="btn pri" id="gAddB">Hinzufügen</button></div><p class="small warn" id="gErr"></p>`:''}
  <h3 style="margin:16px 0 8px">Rezepte (${rec.length})</h3>
  ${rec.length?rec.map(x=>`<div class="inb" style="margin-bottom:10px"><b data-raw>${esc(x.data.t||'Rezept')}</b> <span class="small">von <span data-raw>${esc(x.added_name)}</span></span><div style="margin-top:6px"><button class="btn sm pri" data-gtake="${esc(x.id)}">In mein Kochbuch</button>${x.added_by===S.user.id||own?` <button class="btn sm ghost" data-gdel="${esc(x.id)}">Entfernen</button>`:''}</div></div>`).join(''):'<p class="small">Noch keine Rezepte. Öffne ein Rezept und tippe auf „In Gruppe legen“.</p>'}
@@ -687,14 +687,14 @@ function putInGroup(id){const r=S.docs[id];if(!r)return;
 
 
 function shareMenu(id){const r=S.docs[id];if(!r)return;
- const B=(k,ic,t,d)=>`<button class="btn" data-sm="${k}" style="display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:12px 14px"><span style="font-size:24px">${ic}</span><span><b>${t}</b><br><span class="small">${d}</span></span></button>`;
+ const B=(k,ic,t,d)=>`<button class="btn" data-sm="${k}" style="display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:12px 16px;white-space:normal;border-radius:18px"><span style="font-size:24px">${ic}</span><span><b>${t}</b><br><span class="small">${d}</span></span></button>`;
  $('#confIn').innerHTML=`<h2 style="font-size:24px;margin-bottom:10px">Rezept teilen</h2><div style="display:flex;flex-direction:column;gap:8px">${B('link','🔗','Link teilen','Per WhatsApp & Co. schicken. Klappt auch ohne Konto.')}${B('user','💬','An Benutzer senden','Direkt in den Posteingang einer Person im Kochbuch.')}${B('grp','👥','In Gruppe legen','Für Familie oder Freunde zum gemeinsamen Sammeln.')}</div><div class="foot" style="position:static;border:0"><button class="btn" id="cNo">Abbrechen</button></div>`;openOv('#conf');
  $('#cNo').onclick=()=>closeOv('#conf');
  $('#confIn').querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{const k=b.dataset.sm;closeOv('#conf');setTimeout(()=>k==='link'?shareRecipe(id):k==='user'?sendRecipe(id):putInGroup(id),50)})}
 /* Posteingang */
 let INBOX=[];setInterval(()=>{if(S.user&&!document.hidden)loadInbox()},60000);
 async function loadInbox(){if(!S.user)return;const {data,error}=await sb.from('inbox').select('id,from_name,data,created_at').order('created_at',{ascending:false});if(error)return;const had=INBOX.length;INBOX=data||[];renderInbox();if(INBOX.length>had)toast('Neues Rezept im Menü: „Von anderen geschickt“')}
-function renderInbox(){const n=INBOX.length;const sec=$('#inboxSec');if(!sec)return;sec.hidden=!n;$('#inboxList').innerHTML=INBOX.map(x=>`<div class="inb" data-id="${esc(x.id)}"><b data-raw>${esc(x.data.t||'Rezept')}</b><span class="small"> von <span data-raw>${esc(x.from_name)}</span></span><div style="margin-top:6px"><button class="btn sm pri" data-take="${esc(x.id)}">Übernehmen</button> <button class="btn sm ghost" data-skip="${esc(x.id)}">Ablehnen</button></div></div>`).join('');
+function renderInbox(){const n=INBOX.length;const sec=$('#inboxSec');if(!sec)return;sec.hidden=!n;$('#inboxList').innerHTML=INBOX.map(x=>`<div class="inb" style="margin-bottom:12px" data-id="${esc(x.id)}"><b data-raw>${esc(x.data.t||'Rezept')}</b><span class="small"> von <span data-raw>${esc(x.from_name)}</span></span><div style="margin-top:6px"><button class="btn sm pri" data-take="${esc(x.id)}">Übernehmen</button> <button class="btn sm ghost" data-skip="${esc(x.id)}">Ablehnen</button></div></div>`).join('');
  document.querySelectorAll('.inboxDot').forEach(d=>{d.hidden=!n;d.textContent=n})}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-take]'),k=e.target.closest('[data-skip]');if(!t&&!k)return;
  const id=(t||k).dataset[t?'take':'skip'],x=INBOX.find(y=>y.id===id);if(!x)return;
