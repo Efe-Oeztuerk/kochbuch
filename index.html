@@ -171,7 +171,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .stat svg{width:16px;height:16px;color:var(--acc)}
 [data-design=heft] .cols h3{font-size:24px;font-weight:500}
 [data-design=heft] .cols>section:first-child{background:var(--card);border-radius:20px;padding:16px 16px 6px;box-shadow:0 4px 14px rgba(90,60,30,.08);align-self:start}
-[data-design=heft] .ing li{grid-template-columns:22px 5em 1fr;align-items:start}
+[data-design=heft] .ing li{grid-template-columns:22px minmax(4.5em,34%) minmax(0,1fr);align-items:start}
 [data-design=heft] .ing li::before{content:"";width:18px;height:18px;margin-top:3px;border-radius:50%;border:2px solid var(--line)}
 [data-design=heft] .ing li.done{text-decoration:none}
 [data-design=heft] .ing li.done::before{background:var(--acc2);border-color:var(--acc2);box-shadow:inset 0 0 0 3px var(--card)}
@@ -324,9 +324,10 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 @media(min-width:700px){.cols{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
 .cols h3{font-size:20px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
 .ing{list-style:none;padding:0;margin:0}
-.ing li{display:grid;grid-template-columns:5.5em 1fr;gap:8px;padding:12px 0;border-bottom:1px dashed var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ing li{display:grid;grid-template-columns:minmax(4.5em,36%) minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:1px dashed var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ing li.done{opacity:.4;text-decoration:line-through}
-.ing .am{font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ing .am{font-weight:700;text-align:right;min-width:0;overflow-wrap:anywhere;hyphens:auto;font-variant-numeric:tabular-nums}
+.ing li>span{min-width:0;overflow-wrap:anywhere}
 .ing .nn{color:var(--mut);font-weight:400;font-size:13px}
 .badge{font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--acc2);margin-left:6px;white-space:nowrap}
 .sq s{opacity:.6}.sq b{color:var(--acc);font-weight:700}
