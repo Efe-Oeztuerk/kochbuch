@@ -945,7 +945,7 @@ function renderCart(){
  <div class="cacts"><button class="btn" id="cCopy">Liste kopieren</button><button class="btn" id="cDone"${c.some(x=>x.done)?'':' disabled'}>Erledigtes entfernen</button><button class="btn ghost" id="cAll">Alles leeren</button></div>`
  :`<div class="cempty"><p>Die Liste ist leer.</p><p class="small">Öffne ein Rezept und tippe auf „Auf die Einkaufsliste“. Zutaten, die du schon hast, hakst du vorher einfach ab.</p></div>`);
 }
-function openCart(){renderCart();openOv('#cart')}
+function openCart(){openOv('#cart');renderCart()}
 $('#cart').addEventListener('click',async e=>{
  const t=e.target.closest('[data-ci]');
  if(t){await saveCart(cartList().map(x=>x.id===t.dataset.ci?{...x,done:!x.done}:x));return}
