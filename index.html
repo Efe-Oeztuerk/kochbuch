@@ -302,6 +302,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
     <div class="shead"><h2>Menü</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
     <section class="dsec"><h3>Sprache</h3><div class="lpick" id="lpick" data-raw><button class="chip" data-lang="de">🇩🇪 Deutsch</button><button class="chip" data-lang="tr">🇹🇷 Türkçe</button></div></section>
     <section class="dsec" id="inboxSec" hidden><h3>Von anderen geschickt</h3><div id="inboxList"></div></section>
+    <section class="dsec"><h3>Gruppen</h3><p class="small">Gemeinsame Rezeptsammlungen, z. B. mit der Familie oder Freunden.</p><div id="grpList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div><button class="btn" id="grpNew">Neue Gruppe</button></section>
     <section class="dsec" id="shareSec"><h3>Aus Instagram &amp; TikTok teilen</h3>
       <div id="shareIos" hidden><p class="small">Einmal einrichten, dann im Teilen-Menü von Instagram oder TikTok auf „Ins Kochbuch“ tippen.</p><a class="btn pri" href="https://www.icloud.com/shortcuts/307cd4d3e5344e6482357ce9b515f933" target="_blank" rel="noopener">Teilen-Knopf einrichten</a><p class="small">Dann „Kurzbefehl hinzufügen“ antippen. Tipp: Im Teilen-Menü unter „Aktionen bearbeiten“ als Favorit nach oben ziehen.</p></div>
       <div id="shareAndroid" hidden><p class="small">Installiere das Kochbuch als App – danach erscheint „Mein Kochbuch“ direkt im Teilen-Menü von Instagram und TikTok.</p><button class="btn pri" id="installBtn" hidden>App installieren</button><p class="small" id="installHint">In Chrome: Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“. Im Samsung-Internet: Menü ☰ → „Seite hinzufügen zu“ → „Startbildschirm“.</p></div>
@@ -387,6 +388,7 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 .crow input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--card)}
 .ib{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
 </style>
+<div class="ov" id="grp" hidden><div class="sheet" role="dialog" aria-modal="true" id="grpIn"></div></div>
 <div class="ov" id="cats" hidden><div class="sheet" role="dialog" aria-modal="true" id="catsIn"></div></div>
 
 <style>
@@ -592,7 +594,7 @@ async function onLogin(u){
  S.docs={};r.data.forEach(x=>{S.docs[x.id]=x.data});
  if(st.data){S.settings=st.data.data;if(!S.settings.heft){S.settings={...S.settings,design:'heft',heft:1};saveSettings(S.settings)}if(S.settings.design)applyDesign(S.settings.design);if(S.settings.lang)applyLang(S.settings.lang)}
  else{const t=x=>window.I18N?I18N.t(x):x;await saveSettings({groups:DEFAULT_GROUPS.map(g=>({...g,name:t(g.name),cats:g.cats.map(c=>({...c,name:t(c.name)}))})),design:document.documentElement.dataset.design,heft:1,lang:window.I18N?I18N.lang:'de'})}
- setStatus('');S.ready=true;renderPPick();renderAll();handleShare();handleIncoming();loadInbox();pollBg();setTimeout(classifyMissing,3000);
+ setStatus('');S.ready=true;renderPPick();renderAll();handleShare();handleIncoming();loadInbox();loadGroups();pollBg();setTimeout(classifyMissing,3000);
 }
 $('#logoutBtn').onclick=async()=>{closeOv('#menu');await sb.auth.signOut()};
 let reg=false;
@@ -641,6 +643,48 @@ async function importShared(o){let cover=null;
  const ing=(o.i||[]).map(x=>({amount:x.amount??'',unit:x.unit||'',name:x.name||''}));
  const doc={kind:'recipe',type:o.u?'link':'text',title:o.t||'Rezept',url:okUrl(o.u)?o.u:'',platform:o.u?platform(o.u):(o.pl||'text'),caption:'',images:cover&&isOwnFile(cover)?[cover]:[],video:null,cover,thumb:null,cats:[],portions:o.po||'',ingredients:ing,steps:(o.s||[]).map(text=>({text})),notes:o.n||'',aiNote:'',dish:'',meta:o.m||null,fav:false,created:Date.now(),updated:Date.now()};
  const nid=uid();await put(nid,doc);return nid}
+
+/* ---------- Gruppen (gemeinsame Rezeptsammlungen) ---------- */
+let GROUPS=[],GCUR=null;
+const meName=()=>{const u=S.user;if(!u)return'';const e=u.email||'';return u.user_metadata?.name||(e.endsWith('@nutzer.kochbuch.app')?e.split('@')[0]:e)};
+async function loadGroups(){if(!S.user)return;const {data,error}=await sb.from('groups').select('id,name,owner').order('created_at');if(error)return;GROUPS=data||[];renderGroupList()}
+function renderGroupList(){const el=$('#grpList');if(!el)return;el.innerHTML=GROUPS.length?GROUPS.map(g=>`<button class="btn" data-grp="${esc(g.id)}" data-raw>👥 ${esc(g.name)}</button>`).join(''):'<p class="small">Noch keine Gruppe.</p>'}
+$('#grpList').addEventListener('click',e=>{const b=e.target.closest('[data-grp]');if(b)openGroup(b.dataset.grp)});
+$('#grpNew').onclick=()=>{$('#confIn').innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Neue Gruppe</h2><p class="small">Zum Beispiel „Familie“ oder „Freunde“. Danach kannst du Leute per Benutzername hinzufügen.</p><input id="gName" class="inp" maxlength="60" placeholder="Name der Gruppe" style="width:100%;margin:10px 0"><p class="small warn" id="gErr"></p><div class="foot" style="position:static;border:0"><button class="btn" id="cNo">Abbrechen</button><button class="btn pri" id="cOk">Erstellen</button></div>`;openOv('#conf');
+ $('#cNo').onclick=()=>closeOv('#conf');
+ $('#cOk').onclick=async()=>{const n=$('#gName').value.trim();if(!n)return;const b=$('#cOk');b.disabled=true;
+  const {data,error}=await sb.from('groups').insert({name:n}).select('id').single();
+  if(error){$('#gErr').textContent='Das hat nicht geklappt.';b.disabled=false;return}
+  closeOv('#conf');await loadGroups();closeOv('#menu');openGroup(data.id)}};
+async function openGroup(gid){const g=GROUPS.find(x=>x.id===gid);if(!g)return;GCUR=gid;
+ const [m,r]=await Promise.all([sb.from('group_members').select('user_id,display_name').eq('group_id',gid).order('created_at'),sb.from('group_recipes').select('id,added_by,added_name,data,created_at').eq('group_id',gid).order('created_at',{ascending:false})]);
+ if(m.error||r.error){toast('Gruppe konnte nicht geladen werden');return}
+ const own=g.owner===S.user.id,mem=m.data||[],rec=r.data||[];
+ $('#grpIn').innerHTML=`<div class="shead"><h2 data-raw>👥 ${esc(g.name)}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
+ <h3 style="margin:8px 0">Mitglieder</h3>
+ <div class="tags" data-raw>${mem.map(x=>`<span class="tag">${esc(x.display_name)}${x.user_id===g.owner?' ★':''}${own&&x.user_id!==S.user.id?` <a href="#" data-rm="${esc(x.user_id)}" aria-label="Entfernen">✕</a>`:''}</span>`).join('')}</div>
+ ${own?`<div style="display:flex;gap:6px;margin:10px 0"><input id="gAdd" class="inp" placeholder="Benutzername hinzufügen" autocapitalize="none" autocomplete="off" style="flex:1"><button class="btn pri" id="gAddB">Hinzufügen</button></div><p class="small warn" id="gErr"></p>`:''}
+ <h3 style="margin:16px 0 8px">Rezepte (${rec.length})</h3>
+ ${rec.length?rec.map(x=>`<div class="inb" style="margin-bottom:10px"><b data-raw>${esc(x.data.t||'Rezept')}</b> <span class="small">von <span data-raw>${esc(x.added_name)}</span></span><div style="margin-top:6px"><button class="btn sm pri" data-gtake="${esc(x.id)}">In mein Kochbuch</button>${x.added_by===S.user.id||own?` <button class="btn sm ghost" data-gdel="${esc(x.id)}">Entfernen</button>`:''}</div></div>`).join(''):'<p class="small">Noch keine Rezepte. Öffne ein Rezept und tippe auf „In Gruppe legen“.</p>'}
+ <div style="margin-top:20px">${own?'<button class="btn ghost" id="gDelG">Gruppe löschen</button>':'<button class="btn ghost" id="gLeave">Gruppe verlassen</button>'}</div>`;
+ GREC=rec;openOv('#grp');
+ const q=x=>$('#grpIn').querySelector(x);
+ if(q('#gAddB'))q('#gAddB').onclick=async()=>{const to=q('#gAdd').value.trim();if(!to)return;q('#gAddB').disabled=true;try{await fn('group-add',{group_id:gid,to});openGroup(gid);toast('Hinzugefügt ✓')}catch(e){q('#gErr').textContent=e.message||'Hat nicht geklappt';q('#gAddB').disabled=false}};
+ if(q('#gDelG'))q('#gDelG').onclick=async()=>{if(await ask('Gruppe löschen?','„'+g.name+'“ und alle Rezepte darin werden für alle gelöscht. Eure eigenen Kopien bleiben.','Löschen')){const {error}=await sb.from('groups').delete().eq('id',gid);if(error)toast('Löschen fehlgeschlagen');else{closeOv('#grp');loadGroups()}}};
+ if(q('#gLeave'))q('#gLeave').onclick=async()=>{if(await ask('Gruppe verlassen?','Du siehst die Rezepte der Gruppe dann nicht mehr.','Verlassen')){const {error}=await sb.from('group_members').delete().eq('group_id',gid).eq('user_id',S.user.id);if(error)toast('Hat nicht geklappt');else{closeOv('#grp');loadGroups()}}}}
+let GREC=[];
+document.addEventListener('click',async e=>{const rm=e.target.closest('[data-rm]'),t=e.target.closest('[data-gtake]'),d=e.target.closest('[data-gdel]');if(!rm&&!t&&!d)return;e.preventDefault();
+ try{if(rm){const {error}=await sb.from('group_members').delete().eq('group_id',GCUR).eq('user_id',rm.dataset.rm);if(error)throw error;openGroup(GCUR)}
+  else if(t){const x=GREC.find(y=>y.id===t.dataset.gtake);if(!x)return;await importShared(x.data);toast('In dein Kochbuch kopiert ✓')}
+  else{const {error}=await sb.from('group_recipes').delete().eq('id',d.dataset.gdel);if(error)throw error;openGroup(GCUR)}}catch(err){toast('Das hat nicht geklappt')}});
+function putInGroup(id){const r=S.docs[id];if(!r)return;
+ if(!GROUPS.length){toast('Erstelle zuerst eine Gruppe im Menü');return}
+ $('#confIn').innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">In welche Gruppe?</h2><p class="small">Alle in der Gruppe sehen das Rezept und können es in ihr Kochbuch kopieren. Dein Original bleibt bei dir.</p><div style="display:flex;flex-direction:column;gap:6px;margin:10px 0" data-raw>${GROUPS.map(g=>`<button class="btn" data-pg="${esc(g.id)}">👥 ${esc(g.name)}</button>`).join('')}</div><div class="foot" style="position:static;border:0"><button class="btn" id="cNo">Abbrechen</button></div>`;openOv('#conf');
+ $('#cNo').onclick=()=>closeOv('#conf');
+ $('#confIn').querySelectorAll('[data-pg]').forEach(b=>b.onclick=async()=>{b.disabled=true;
+  const {error}=await sb.from('group_recipes').insert({group_id:b.dataset.pg,added_name:meName().slice(0,60),data:shareObj(r)});
+  closeOv('#conf');toast(error?'Hat nicht geklappt':'In die Gruppe gelegt ✓')})}
+
 /* Posteingang */
 let INBOX=[];setInterval(()=>{if(S.user&&!document.hidden)loadInbox()},60000);
 async function loadInbox(){if(!S.user)return;const {data,error}=await sb.from('inbox').select('id,from_name,data,created_at').order('created_at',{ascending:false});if(error)return;const had=INBOX.length;INBOX=data||[];renderInbox();if(INBOX.length>had)toast('Neues Rezept im Menü: „Von anderen geschickt“')}
@@ -887,6 +931,7 @@ function renderDetail(id){
   <button class="btn" id="dTr"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 7-6 9"/><path d="m13 20 4-9 4 9M14.5 17h5"/></svg>${T?'Original anzeigen':trOk(r0,L)?'Übersetzung anzeigen':isTrPending(r0)?'Übersetze …':'Übersetzen'}</button>
   <button class="btn" id="dShare">Teilen</button>
   <button class="btn" id="dSend">An Benutzer senden</button>
+  <button class="btn" id="dGrp">In Gruppe legen</button>
   <button class="btn" id="dPrint">Drucken</button>
   <button class="btn" id="dEdit">Bearbeiten</button>
   <button class="btn ghost" id="dDel">Löschen</button></div>
@@ -901,6 +946,7 @@ function renderDetail(id){
  if(q('#dCart'))q('#dCart').onclick=()=>addRecipeToCart(id);
  if(q('#dShare'))q('#dShare').onclick=()=>shareRecipe(id);
  if(q('#dSend'))q('#dSend').onclick=()=>sendRecipe(id);
+ if(q('#dGrp'))q('#dGrp').onclick=()=>putInGroup(id);
  q('#dPrint').onclick=()=>window.print();
  q('#dEdit').onclick=()=>{closeOv('#detail');openEditor(id)};
  q('#dFav').onclick=async()=>{try{await put(id,{...S.docs[id],fav:!r.fav})}catch(e){toast('Speichern fehlgeschlagen')}};
