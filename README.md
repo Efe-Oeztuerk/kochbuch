@@ -15,3 +15,7 @@ Persönliches Kochbuch im Browser: Rezepte als Links (TikTok, Instagram, YouTube
 ## Secrets in Supabase (Edge Functions → Secrets)
 - `INVITE_CODE` (optional) – nur setzen, wenn die Registrierung einen Code verlangen soll; dann in `config.js` `invite: true`
 - `GEMINI_API_KEY` – kostenloser Schlüssel von aistudio.google.com für die KI-Erkennung (ohne Schlüssel funktioniert alles außer „Rezept erkennen“)
+
+## Icons
+
+Die Symbole in `icons/` stammen aus [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) von Microsoft (3D-Variante, MIT-Lizenz).
