@@ -744,9 +744,10 @@ $('#grpList').addEventListener('click',e=>{const b=e.target.closest('[data-grp]'
 $('#grpNew').onclick=()=>{$('#confIn').innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Neue Gruppe</h2><p class="small">Zum Beispiel „Familie“ oder „Freunde“. Danach kannst du Leute per Benutzername hinzufügen.</p><input id="gName" class="inp" maxlength="60" placeholder="Name der Gruppe" style="width:100%;margin:10px 0"><p class="small warn" id="gErr"></p><div class="foot" style="position:static;border:0"><button class="btn" id="cNo">Abbrechen</button><button class="btn pri" id="cOk">Erstellen</button></div>`;openOv('#conf');
  $('#cNo').onclick=()=>closeOv('#conf');
  $('#cOk').onclick=async()=>{const n=$('#gName').value.trim();if(!n)return;const b=$('#cOk');b.disabled=true;
-  const {data,error}=await sb.from('groups').insert({name:n}).select('id').single();
-  if(error){$('#gErr').textContent='Das hat nicht geklappt.';b.disabled=false;return}
-  closeOv('#conf');await loadGroups();closeOv('#menu');openGroup(data.id)}};
+  const gid=uid();
+  const {error}=await sb.from('groups').insert({id:gid,name:n});
+  if(error){$('#gErr').textContent='Das hat nicht geklappt: '+(error.message||error.code||'unbekannter Fehler');b.disabled=false;return}
+  closeOv('#conf');await loadGroups();closeOv('#menu');openGroup(gid)}};
 async function openGroup(gid){const g=GROUPS.find(x=>x.id===gid);if(!g)return;GCUR=gid;
  const [m,r]=await Promise.all([sb.from('group_members').select('user_id,display_name').eq('group_id',gid).order('created_at'),sb.from('group_recipes').select('id,added_by,added_name,data,created_at').eq('group_id',gid).order('created_at',{ascending:false})]);
  if(m.error||r.error){toast('Gruppe konnte nicht geladen werden');return}
