@@ -300,9 +300,9 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 <div class="ov side" id="menu" hidden>
   <aside class="drawer" role="dialog" aria-label="Menü">
     <div class="shead"><h2>Menü</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
+    <section class="dsec" id="inboxSec" hidden><h3>📥 Von anderen geschickt</h3><div id="inboxList"></div></section>
+    <section class="dsec"><h3>👥 Gruppen</h3><p class="small">Gemeinsame Rezeptsammlungen, z. B. mit der Familie oder Freunden.</p><div id="grpList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div><button class="btn pri" id="grpNew">+ Neue Gruppe erstellen</button></section>
     <section class="dsec"><h3>Sprache</h3><div class="lpick" id="lpick" data-raw><button class="chip" data-lang="de">🇩🇪 Deutsch</button><button class="chip" data-lang="tr">🇹🇷 Türkçe</button></div></section>
-    <section class="dsec" id="inboxSec" hidden><h3>Von anderen geschickt</h3><div id="inboxList"></div></section>
-    <section class="dsec"><h3>Gruppen</h3><p class="small">Gemeinsame Rezeptsammlungen, z. B. mit der Familie oder Freunden.</p><div id="grpList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div><button class="btn" id="grpNew">Neue Gruppe</button></section>
     <section class="dsec" id="shareSec"><h3>Aus Instagram &amp; TikTok teilen</h3>
       <div id="shareIos" hidden><p class="small">Einmal einrichten, dann im Teilen-Menü von Instagram oder TikTok auf „Ins Kochbuch“ tippen.</p><a class="btn pri" href="https://www.icloud.com/shortcuts/307cd4d3e5344e6482357ce9b515f933" target="_blank" rel="noopener">Teilen-Knopf einrichten</a><p class="small">Dann „Kurzbefehl hinzufügen“ antippen. Tipp: Im Teilen-Menü unter „Aktionen bearbeiten“ als Favorit nach oben ziehen.</p></div>
       <div id="shareAndroid" hidden><p class="small">Installiere das Kochbuch als App – danach erscheint „Mein Kochbuch“ direkt im Teilen-Menü von Instagram und TikTok.</p><button class="btn pri" id="installBtn" hidden>App installieren</button><p class="small" id="installHint">In Chrome: Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“. Im Samsung-Internet: Menü ☰ → „Seite hinzufügen zu“ → „Startbildschirm“.</p></div>
@@ -685,6 +685,12 @@ function putInGroup(id){const r=S.docs[id];if(!r)return;
   const {error}=await sb.from('group_recipes').insert({group_id:b.dataset.pg,added_name:meName().slice(0,60),data:shareObj(r)});
   closeOv('#conf');toast(error?'Hat nicht geklappt':'In die Gruppe gelegt ✓')})}
 
+
+function shareMenu(id){const r=S.docs[id];if(!r)return;
+ const B=(k,ic,t,d)=>`<button class="btn" data-sm="${k}" style="display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:12px 14px"><span style="font-size:24px">${ic}</span><span><b>${t}</b><br><span class="small">${d}</span></span></button>`;
+ $('#confIn').innerHTML=`<h2 style="font-size:24px;margin-bottom:10px">Rezept teilen</h2><div style="display:flex;flex-direction:column;gap:8px">${B('link','🔗','Link teilen','Per WhatsApp & Co. schicken. Klappt auch ohne Konto.')}${B('user','💬','An Benutzer senden','Direkt in den Posteingang einer Person im Kochbuch.')}${B('grp','👥','In Gruppe legen','Für Familie oder Freunde zum gemeinsamen Sammeln.')}</div><div class="foot" style="position:static;border:0"><button class="btn" id="cNo">Abbrechen</button></div>`;openOv('#conf');
+ $('#cNo').onclick=()=>closeOv('#conf');
+ $('#confIn').querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{const k=b.dataset.sm;closeOv('#conf');setTimeout(()=>k==='link'?shareRecipe(id):k==='user'?sendRecipe(id):putInGroup(id),50)})}
 /* Posteingang */
 let INBOX=[];setInterval(()=>{if(S.user&&!document.hidden)loadInbox()},60000);
 async function loadInbox(){if(!S.user)return;const {data,error}=await sb.from('inbox').select('id,from_name,data,created_at').order('created_at',{ascending:false});if(error)return;const had=INBOX.length;INBOX=data||[];renderInbox();if(INBOX.length>had)toast('Neues Rezept im Menü: „Von anderen geschickt“')}
@@ -929,9 +935,7 @@ function renderDetail(id){
   ${(r.ingredients||[]).length?'<button class="btn" id="dCart">Auf die Einkaufsliste</button>':''}
   <button class="btn" id="dFav">${r.fav?'♥ Favorit':'♡ Favorit'}</button>
   <button class="btn" id="dTr"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 7-6 9"/><path d="m13 20 4-9 4 9M14.5 17h5"/></svg>${T?'Original anzeigen':trOk(r0,L)?'Übersetzung anzeigen':isTrPending(r0)?'Übersetze …':'Übersetzen'}</button>
-  <button class="btn" id="dShare">Teilen</button>
-  <button class="btn" id="dSend">An Benutzer senden</button>
-  <button class="btn" id="dGrp">In Gruppe legen</button>
+  <button class="btn pri" id="dShare"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/></svg>Teilen ▾</button>
   <button class="btn" id="dPrint">Drucken</button>
   <button class="btn" id="dEdit">Bearbeiten</button>
   <button class="btn ghost" id="dDel">Löschen</button></div>
@@ -944,9 +948,7 @@ function renderDetail(id){
  ${(r.steps||[]).length?'<div class="dcook"><button class="btn pri" id="dCook">Jetzt kochen</button></div>':''}`;
  const q=s=>$('#detailIn').querySelector(s);
  if(q('#dCart'))q('#dCart').onclick=()=>addRecipeToCart(id);
- if(q('#dShare'))q('#dShare').onclick=()=>shareRecipe(id);
- if(q('#dSend'))q('#dSend').onclick=()=>sendRecipe(id);
- if(q('#dGrp'))q('#dGrp').onclick=()=>putInGroup(id);
+ if(q('#dShare'))q('#dShare').onclick=()=>shareMenu(id);
  q('#dPrint').onclick=()=>window.print();
  q('#dEdit').onclick=()=>{closeOv('#detail');openEditor(id)};
  q('#dFav').onclick=async()=>{try{await put(id,{...S.docs[id],fav:!r.fav})}catch(e){toast('Speichern fehlgeschlagen')}};
