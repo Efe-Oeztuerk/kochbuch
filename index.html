@@ -539,6 +539,26 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
  .rscroll{grid-auto-columns:min(46%,200px);gap:12px;margin:0 calc(-1*max(4vw,14px));padding:0 max(4vw,14px) 6px;scroll-padding-left:max(4vw,14px)}
 }
 [data-design=kueche] .rscroll{grid-auto-columns:min(88%,340px)}
+/* Rezeptseite, Menü, Einkauf */
+.dsec{margin:0 0 22px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.dsec:last-child{border-bottom:0}
+.dsec h3{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-family:var(--fb);font-weight:700;margin:0 0 10px}
+.dsec .small{margin:0 0 12px}
+.cacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.cacts .btn{justify-content:center;white-space:normal;text-align:center;line-height:1.2;padding:6px 10px}
+.cacts #cAll{grid-column:1/-1;color:var(--acc)}
+@media(max-width:760px){
+ .facts{grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 10px}
+ .fact{padding:6px 10px;font-size:13.5px;line-height:1.35}
+ .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 20px}
+ .acts .btn{min-height:44px;padding:0 8px;justify-content:center;text-align:center;white-space:normal;line-height:1.15;font-size:14px;flex:none}
+ .acts>.pri{grid-column:1/-1}
+ .acts #dCart{grid-column:span 2}
+ .acts #dDel{color:var(--acc)}
+ .acts .ico{width:18px;height:18px}
+ .cols{gap:20px}
+ [data-design=heft] .ing li{grid-template-columns:22px minmax(4em,28%) minmax(0,1fr)}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="/config.js"></script>
