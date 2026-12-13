@@ -234,6 +234,8 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 [data-design=magazin] .cook .txt{font-family:'Lora',Georgia,serif}
 .quick{max-width:1240px;margin:0 auto;display:flex;gap:14px;overflow-x:auto;padding:14px max(4vw,14px) 2px;scrollbar-width:none}
 .qb{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;background:none;border:0;padding:0;font-size:12px;font-weight:600;line-height:1.2;text-align:center;color:var(--ink)}
+.em{width:1.15em;height:1.15em;vertical-align:-.2em;object-fit:contain}
+.qb .em{width:40px;height:40px;vertical-align:baseline}
 .qb i{width:64px;height:64px;border-radius:50%;border:2px solid var(--acc2);display:grid;place-items:center;font-style:normal;font-size:28px;background:var(--card)}
 .qb[aria-pressed=true] i{background:var(--acc2);border-color:var(--acc2)}
 .qb .cnt{position:absolute}
@@ -612,14 +614,15 @@ const MV={
  cuisine:{deutsch:'Deutsch',tuerkisch:'Türkisch',italienisch:'Italienisch',griechisch:'Griechisch',orientalisch:'Orientalisch',asiatisch:'Asiatisch',indisch:'Indisch',mexikanisch:'Mexikanisch',amerikanisch:'Amerikanisch',franzoesisch:'Französisch',spanisch:'Spanisch',international:'International'},
  main:{haehnchen:'Hähnchen',rind:'Rind',hack:'Hackfleisch',lamm:'Lamm',schwein:'Schwein',fisch:'Fisch',meeresfruechte:'Meeresfrüchte',ei:'Ei',kaese:'Käse',pasta:'Pasta',reis:'Reis',kartoffel:'Kartoffeln',gemuese:'Gemüse',huelsenfruechte:'Hülsenfrüchte','brot-teig':'Brot & Teig',suess:'Süßes'},
  diet:{vegetarisch:'Vegetarisch',vegan:'Vegan','ohne-schwein':'Ohne Schwein',glutenfrei:'Glutenfrei',laktosefrei:'Laktosefrei','low-carb':'Low Carb'}};
-const MICON={kochen:'🍲',backen:'🧁',braten:'🍳',frittieren:'🍟',airfryer:'🌀',grillen:'🔥','ohne-kochen':'🥗'};
+const IC=n=>`<img class="em" src="icons/${n}.png" alt="" loading="lazy" decoding="async">`;
+const MICON={kochen:IC('kochen'),backen:IC('backen'),braten:IC('braten'),frittieren:IC('frittieren'),airfryer:IC('airfryer'),grillen:IC('grillen'),'ohne-kochen':IC('ohne-kochen')};
 const MT=r=>(r&&r.meta)||{};
 const arr=v=>Array.isArray(v)?v:[];
 const mins=n=>{n=Math.round(+n||0);const tr=window.I18N&&I18N.lang==='tr';if(n<60)return n+(tr?' dk':' Min.');const h=Math.floor(n/60),m=n%60;return h+(tr?' sa':' Std.')+(m?' '+m+(tr?' dk':' Min.'):'')};
 const lab=(k,v)=>(MV[k]&&MV[k][v])||v;
 function bars(d){const n={einfach:1,mittel:2,schwer:3}[d]||0;return `<span class="bars">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`}
 function metaRow(r){const m=MT(r);const p=[];
- if(m.totalMin)p.push(`<span data-raw>⏱ ${m.timeEst?'≈ ':''}${esc(mins(m.totalMin))}</span>`);
+ if(m.totalMin)p.push(`<span data-raw>${IC('zeit')} ${m.timeEst?'≈ ':''}${esc(mins(m.totalMin))}</span>`);
  if(m.difficulty)p.push(`<span>${bars(m.difficulty)}${esc(lab('difficulty',m.difficulty))}</span>`);
  const me=arr(m.methods)[0];if(me)p.push(`<span>${MICON[me]||''} ${esc(lab('methods',me))}</span>`);
  return p.length?`<div class="mrow">${p.join('')}</div>`:''}
@@ -657,11 +660,11 @@ function pickRandom(bake){const l=recipes().filter(r=>bake?arr(MT(r).methods).in
 function renderHome(all){
  const home=S.filter==='all'&&!S.q&&!fCount();
  const has=f=>all.some(f);const Fm=S.F;
- const q=[['rnd','🎲','Was koche ich heute?'],...(has(r=>arr(MT(r).methods).includes('backen'))?[['bake','🧁','Was backe ich heute?']]:[]),['filter','⚙️',fCount()?'Filter ('+fCount()+')':'Filter'],
-  ...(has(r=>+MT(r).totalMin&&+MT(r).totalMin<=30)?[['t30','⏱','Unter 30 Min.']]:[]),
+ const q=[['rnd',IC('wuerfel'),'Was koche ich heute?'],...(has(r=>arr(MT(r).methods).includes('backen'))?[['bake',IC('backen'),'Was backe ich heute?']]:[]),['filter',IC('filter'),fCount()?'Filter ('+fCount()+')':'Filter'],
+  ...(has(r=>+MT(r).totalMin&&+MT(r).totalMin<=30)?[['t30',IC('zeit'),'Unter 30 Min.']]:[]),
   ...Object.keys(MV.methods).filter(k=>k!=='kochen'&&has(r=>arr(MT(r).methods).includes(k))).map(k=>['m:'+k,MICON[k],MV.methods[k]]),
-  ...(has(r=>arr(MT(r).diet).includes('vegetarisch'))?[['d:vegetarisch','🥦','Vegetarisch']]:[]),
-  ...Object.keys(MV.cuisine).filter(k=>has(r=>MT(r).cuisine===k)).slice(0,4).map(k=>['c:'+k,'🌍',MV.cuisine[k]])];
+  ...(has(r=>arr(MT(r).diet).includes('vegetarisch'))?[['d:vegetarisch',IC('vegetarisch'),'Vegetarisch']]:[]),
+  ...Object.keys(MV.cuisine).filter(k=>has(r=>MT(r).cuisine===k)).slice(0,4).map(k=>['c:'+k,IC('kueche'),MV.cuisine[k]])];
  const on=k=>k==='t30'?Fm.time==='30':k.startsWith('m:')?Fm.methods.has(k.slice(2)):k.startsWith('d:')?Fm.diet.has(k.slice(2)):k.startsWith('c:')?Fm.cuisine.has(k.slice(2)):k==='filter'&&fCount()>0;
  $('#quick').innerHTML=all.length?q.map(([k,i,l])=>`<button class="qb" data-q="${esc(k)}" aria-pressed="${on(k)}"><i aria-hidden="true">${i}</i><span>${esc(l)}</span></button>`).join(''):'';
  let h='';
@@ -956,8 +959,8 @@ function beep(){
 function cookTimersHtml(){
  const cur=stepTimers(CK.r.steps[CK.i].text);
  const run=(CK.timers||[]);
- const starts=cur.filter(c=>!run.some(t=>t.key===CK.i+':'+c.sec)).map(c=>`<button class="tbtn" data-tm="${c.sec}" data-lab="${esc(c.label)}">⏱ ${esc(c.label)} starten</button>`).join('');
- const list=run.map(t=>`<button class="tbtn ${t.fin?'fin':'run'}" data-tk="${esc(t.key)}" aria-label="Timer beenden">⏱ <span data-raw>${esc(t.label)}</span> · <span data-t>${t.fin?'Fertig':mmss((t.end-Date.now())/1000)}</span></button>`).join('');
+ const starts=cur.filter(c=>!run.some(t=>t.key===CK.i+':'+c.sec)).map(c=>`<button class="tbtn" data-tm="${c.sec}" data-lab="${esc(c.label)}">${IC('zeit')} ${esc(c.label)} starten</button>`).join('');
+ const list=run.map(t=>`<button class="tbtn ${t.fin?'fin':'run'}" data-tk="${esc(t.key)}" aria-label="Timer beenden">${IC('zeit')} <span data-raw>${esc(t.label)}</span> · <span data-t>${t.fin?'Fertig':mmss((t.end-Date.now())/1000)}</span></button>`).join('');
  return starts||list?`<div class="ckT">${starts}</div><div class="tl">${list}</div>`:'';
 }
 function bindCookTimers(){
