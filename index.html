@@ -90,7 +90,7 @@ button{cursor:pointer}
     <label class="search"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Rezept oder Zutat suchen …" aria-label="Suchen"></label>
     <button class="btn pri" id="addBtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Rezept</button>
     <button class="btn" id="cartBtn" aria-label="Einkaufsliste"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.5 9h-11zM5 7 4 3H2M9 20.5h.01M16 20.5h.01"/></svg>Einkauf<span class="cartb"></span></button>
-    <button class="btn" id="menuBtn" aria-label="Menü"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button>
+    <button class="btn" id="menuBtn" aria-label="Menü"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü<span class="inboxDot tag" hidden style="margin-left:6px"></span></button>
   </div>
 </header>
 <nav class="bnav" aria-label="Navigation">
@@ -98,7 +98,7 @@ button{cursor:pointer}
  <button id="bnFav"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Favoriten</button>
  <button class="fab" id="bnAdd" aria-label="Rezept hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg></button>
  <button id="bnCart"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.5 9h-11zM5 7 4 3H2M9 20.5h.01M16 20.5h.01"/></svg><span class="cartb"></span>Einkauf</button>
- <button id="bnMenu"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button>
+ <button id="bnMenu"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü<span class="inboxDot tag" hidden style="margin-left:6px"></span></button>
 </nav>
 <div class="note" id="status">Kochbuch wird geladen …</div>
 <div class="quick" id="quick"></div>
@@ -301,6 +301,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
   <aside class="drawer" role="dialog" aria-label="Menü">
     <div class="shead"><h2>Menü</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
     <section class="dsec"><h3>Sprache</h3><div class="lpick" id="lpick" data-raw><button class="chip" data-lang="de">🇩🇪 Deutsch</button><button class="chip" data-lang="tr">🇹🇷 Türkçe</button></div></section>
+    <section class="dsec" id="inboxSec" hidden><h3>Von anderen geschickt</h3><div id="inboxList"></div></section>
     <section class="dsec" id="shareSec"><h3>Aus Instagram &amp; TikTok teilen</h3>
       <div id="shareIos" hidden><p class="small">Einmal einrichten, dann im Teilen-Menü von Instagram oder TikTok auf „Ins Kochbuch“ tippen.</p><a class="btn pri" href="https://www.icloud.com/shortcuts/307cd4d3e5344e6482357ce9b515f933" target="_blank" rel="noopener">Teilen-Knopf einrichten</a><p class="small">Dann „Kurzbefehl hinzufügen“ antippen. Tipp: Im Teilen-Menü unter „Aktionen bearbeiten“ als Favorit nach oben ziehen.</p></div>
       <div id="shareAndroid" hidden><p class="small">Installiere das Kochbuch als App – danach erscheint „Mein Kochbuch“ direkt im Teilen-Menü von Instagram und TikTok.</p><button class="btn pri" id="installBtn" hidden>App installieren</button><p class="small" id="installHint">In Chrome: Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“. Im Samsung-Internet: Menü ☰ → „Seite hinzufügen zu“ → „Startbildschirm“.</p></div>
@@ -591,7 +592,7 @@ async function onLogin(u){
  S.docs={};r.data.forEach(x=>{S.docs[x.id]=x.data});
  if(st.data){S.settings=st.data.data;if(!S.settings.heft){S.settings={...S.settings,design:'heft',heft:1};saveSettings(S.settings)}if(S.settings.design)applyDesign(S.settings.design);if(S.settings.lang)applyLang(S.settings.lang)}
  else{const t=x=>window.I18N?I18N.t(x):x;await saveSettings({groups:DEFAULT_GROUPS.map(g=>({...g,name:t(g.name),cats:g.cats.map(c=>({...c,name:t(c.name)}))})),design:document.documentElement.dataset.design,heft:1,lang:window.I18N?I18N.lang:'de'})}
- setStatus('');S.ready=true;renderPPick();renderAll();handleShare();pollBg();setTimeout(classifyMissing,3000);
+ setStatus('');S.ready=true;renderPPick();renderAll();handleShare();handleIncoming();loadInbox();pollBg();setTimeout(classifyMissing,3000);
 }
 $('#logoutBtn').onclick=async()=>{closeOv('#menu');await sb.auth.signOut()};
 let reg=false;
@@ -611,6 +612,50 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const err=$('
   if(error)throw new Error(/invalid/i.test(error.message)?'Benutzername oder Passwort stimmt nicht.':error.message);
   $('#aPw').value='';await onLogin(data.user);
  }catch(x){err.textContent=x.message||'Das hat nicht geklappt.'}finally{go.disabled=false}});
+
+
+/* ---------- Rezept per Link teilen (ohne Datenbank: das Rezept steckt im Link) ---------- */
+const b64e=u8=>{let t='';u8.forEach(c=>t+=String.fromCharCode(c));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function packRecipe(o){const raw=new TextEncoder().encode(JSON.stringify(o));
+ if(window.CompressionStream){const cs=new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64e(new Uint8Array(await new Response(cs).arrayBuffer()))}
+ return 'j'+b64e(raw)}
+async function unpackRecipe(t){const k=t[0],u=b64d(t.slice(1));
+ if(k==='z'){const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(ds).text())}
+ return JSON.parse(new TextDecoder().decode(u))}
+const shareObj=r=>{const cov=r.cover||(r.images||[])[0]||r.thumb;
+ return {t:r.title||'',u:okUrl(r.url)?r.url:'',pl:r.platform||'',po:r.portions||'',i:(r.ingredients||[]).map(x=>({amount:x.amount,unit:x.unit,name:x.name})),s:(r.steps||[]).map(x=>x.text),n:r.notes||'',m:r.meta||null,c:cov?imgSrc(cov):''}};
+async function shareRecipe(id){const r=S.docs[id];if(!r)return;const o=shareObj(r);
+ try{const link=location.origin+'/#r='+await packRecipe(o);
+  const text='Schau mal, ein Rezept: '+(r.title||'Rezept');
+  if(navigator.share){try{await navigator.share({title:r.title||'Rezept',text,url:link})}catch(e){if(e&&e.name==='AbortError')return;throw e}}
+  else{await navigator.clipboard.writeText(text+'\n'+link);toast('Link kopiert – jetzt einfügen und verschicken')}
+ }catch(e){toast('Teilen hat nicht geklappt')}}
+function sendRecipe(id){const r=S.docs[id];if(!r)return;
+ $('#confIn').innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Rezept senden</h2><p class="small">Benutzername der Person, die ein eigenes Konto hat. Das Rezept landet in ihrem Posteingang.</p><input id="sTo" class="inp" placeholder="Benutzername" autocapitalize="none" autocomplete="off" style="width:100%;margin:10px 0"><p class="small warn" id="sErr"></p><div class="foot" style="position:static;border:0"><button class="btn" id="cNo">Abbrechen</button><button class="btn pri" id="cOk">Senden</button></div>`;openOv('#conf');
+ $('#cNo').onclick=()=>closeOv('#conf');
+ $('#cOk').onclick=async()=>{const to=$('#sTo').value.trim();if(!to)return;const b=$('#cOk');b.disabled=true;$('#sErr').textContent='';
+  try{await fn('send-recipe',{to,recipe:shareObj(r)});closeOv('#conf');toast('Rezept gesendet ✓')}catch(e){$('#sErr').textContent=e.message||'Senden hat nicht geklappt';b.disabled=false}}}
+async function importShared(o){let cover=null;
+ if(okUrl(o.c)){try{const b=await (await fetch(o.c)).blob();if(/^image\//.test(b.type))cover=await toRef(b);else cover=o.c}catch(e){cover=o.c}}
+ const ing=(o.i||[]).map(x=>({amount:x.amount??'',unit:x.unit||'',name:x.name||''}));
+ const doc={kind:'recipe',type:o.u?'link':'text',title:o.t||'Rezept',url:okUrl(o.u)?o.u:'',platform:o.u?platform(o.u):(o.pl||'text'),caption:'',images:cover&&isOwnFile(cover)?[cover]:[],video:null,cover,thumb:null,cats:[],portions:o.po||'',ingredients:ing,steps:(o.s||[]).map(text=>({text})),notes:o.n||'',aiNote:'',dish:'',meta:o.m||null,fav:false,created:Date.now(),updated:Date.now()};
+ const nid=uid();await put(nid,doc);return nid}
+/* Posteingang */
+let INBOX=[];setInterval(()=>{if(S.user&&!document.hidden)loadInbox()},60000);
+async function loadInbox(){if(!S.user)return;const {data,error}=await sb.from('inbox').select('id,from_name,data,created_at').order('created_at',{ascending:false});if(error)return;const had=INBOX.length;INBOX=data||[];renderInbox();if(INBOX.length>had)toast('Neues Rezept im Menü: „Von anderen geschickt“')}
+function renderInbox(){const n=INBOX.length;const sec=$('#inboxSec');if(!sec)return;sec.hidden=!n;$('#inboxList').innerHTML=INBOX.map(x=>`<div class="inb" data-id="${esc(x.id)}"><b data-raw>${esc(x.data.t||'Rezept')}</b><span class="small"> von <span data-raw>${esc(x.from_name)}</span></span><div style="margin-top:6px"><button class="btn sm pri" data-take="${esc(x.id)}">Übernehmen</button> <button class="btn sm ghost" data-skip="${esc(x.id)}">Ablehnen</button></div></div>`).join('');
+ document.querySelectorAll('.inboxDot').forEach(d=>{d.hidden=!n;d.textContent=n})}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-take]'),k=e.target.closest('[data-skip]');if(!t&&!k)return;
+ const id=(t||k).dataset[t?'take':'skip'],x=INBOX.find(y=>y.id===id);if(!x)return;
+ try{if(t){await importShared(x.data);toast('Rezept übernommen ✓')}
+  const {error}=await sb.from('inbox').delete().eq('id',id);if(error)throw error;INBOX=INBOX.filter(y=>y.id!==id);renderInbox()}catch(err){toast('Das hat nicht geklappt')}});
+let INCOMING=null;
+(async()=>{const m=location.hash.match(/^#r=([zj][A-Za-z0-9_-]+)$/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
+ try{INCOMING=await unpackRecipe(m[1]);if(S.ready)handleIncoming()}catch(e){INCOMING=null}})();
+async function handleIncoming(){const o=INCOMING;if(!o||!S.user)return;INCOMING=null;
+ if(!await ask('Rezept erhalten','„'+(o.t||'Rezept')+'“ ('+(o.i||[]).length+' Zutaten, '+(o.s||[]).length+' Schritte) in dein Kochbuch übernehmen?','Übernehmen'))return;
+ try{const nid=await importShared(o);toast('Rezept übernommen ✓');setTimeout(()=>{try{openDetail(nid)}catch(e){}},300)}catch(e){toast('Übernehmen hat nicht geklappt')}}
 
 /* Teilen-Menü am Handy (Android) */
 function handleShare(){const p=new URLSearchParams(location.search);const raw=[p.get('url'),p.get('text'),p.get('title')].filter(Boolean).join(' ');if(!raw)return;
@@ -840,7 +885,8 @@ function renderDetail(id){
   ${(r.ingredients||[]).length?'<button class="btn" id="dCart">Auf die Einkaufsliste</button>':''}
   <button class="btn" id="dFav">${r.fav?'♥ Favorit':'♡ Favorit'}</button>
   <button class="btn" id="dTr"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 7-6 9"/><path d="m13 20 4-9 4 9M14.5 17h5"/></svg>${T?'Original anzeigen':trOk(r0,L)?'Übersetzung anzeigen':isTrPending(r0)?'Übersetze …':'Übersetzen'}</button>
-  ${navigator.share?'<button class="btn" id="dShare">Teilen</button>':''}
+  <button class="btn" id="dShare">Teilen</button>
+  <button class="btn" id="dSend">An Benutzer senden</button>
   <button class="btn" id="dPrint">Drucken</button>
   <button class="btn" id="dEdit">Bearbeiten</button>
   <button class="btn ghost" id="dDel">Löschen</button></div>
@@ -853,7 +899,8 @@ function renderDetail(id){
  ${(r.steps||[]).length?'<div class="dcook"><button class="btn pri" id="dCook">Jetzt kochen</button></div>':''}`;
  const q=s=>$('#detailIn').querySelector(s);
  if(q('#dCart'))q('#dCart').onclick=()=>addRecipeToCart(id);
- if(q('#dShare'))q('#dShare').onclick=()=>{const tx=(r.title||'')+'\n\n'+(r.ingredients||[]).map(i=>'• '+[scaleAmt(i.amount,k),i.unit,i.name].filter(Boolean).join(' ')).join('\n')+'\n\n'+(r.steps||[]).map((x,n)=>(n+1)+'. '+x.text).join('\n');navigator.share({title:r.title||'Rezept',text:tx}).catch(()=>{})};
+ if(q('#dShare'))q('#dShare').onclick=()=>shareRecipe(id);
+ if(q('#dSend'))q('#dSend').onclick=()=>sendRecipe(id);
  q('#dPrint').onclick=()=>window.print();
  q('#dEdit').onclick=()=>{closeOv('#detail');openEditor(id)};
  q('#dFav').onclick=async()=>{try{await put(id,{...S.docs[id],fav:!r.fav})}catch(e){toast('Speichern fehlgeschlagen')}};
