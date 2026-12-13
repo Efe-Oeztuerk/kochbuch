@@ -22,7 +22,7 @@ Persönliches Kochbuch im Browser: Rezepte als Links (TikTok, Instagram, YouTube
 Die Symbole in `icons/` stammen aus [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) von Microsoft (3D-Variante, MIT-Lizenz).
 
 ## Öffentlicher Betrieb
-- `impressum.html`: Betreiber Efe Öztürk; Anschrift und E-Mail (gelb markiert) eintragen, Entwurfs-Kasten löschen. Eine Datenschutzerklärung gibt es bewusst (noch) nicht. Kein Ersatz für Rechtsberatung.
+- Impressum und Datenschutzerklärung gibt es bewusst (noch) nicht. Bei öffentlichem Betrieb in Deutschland sind sie normalerweise Pflicht.
 - `supabase/migrations/002_oeffentlich.sql` ausführen (Tageslimits für KI-Funktionen: Rezept erkennen 40/Tag, Übersetzen 60, Portionen 60, Einordnen 150, Link lesen 150, jeweils pro Konto; zusätzlich Gesamtgrenze pro Tag). Ohne die Migration laufen die Funktionen weiter, aber ohne Limit.
 - Edge Functions neu deployen: `delete-account` (neu), `extract`, `link-info`, `translate`, `scale-steps`, `process`.
 - Schriften (`fonts/`, SIL OFL) und `vendor/supabase.js` liegen lokal – es wird nichts von Google oder jsDelivr geladen.
