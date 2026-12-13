@@ -563,6 +563,16 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 .card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .ov:has(#confIn.qs){align-items:flex-end!important}
 #confIn.qs{margin:auto auto 0!important;width:min(560px,100%)!important;height:auto!important;max-height:88dvh!important;border-radius:24px 24px 0 0!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.dcats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.dcats .chip{min-height:34px;font-size:13px;padding:0 12px}
+#selbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:8px;padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);box-shadow:0 -8px 24px rgba(0,0,0,.25)}
+#selbar[hidden]{display:none}
+#selbar b{margin-right:auto;font-size:14px;white-space:nowrap}
+#selbar .btn{min-height:42px;padding:0 12px;background:var(--bg);color:var(--ink);border-color:transparent}
+#selbar .btn.ghost{background:transparent;color:var(--bg)}
+.card.sel .ph{outline:4px solid var(--acc);outline-offset:-4px}
+.card.sel .ph::after{content:"✓";position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-items:center;font-weight:700}
+.card.sel{opacity:.92}
 .qm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qm .btn{justify-content:center;min-height:48px}
 /* Rezeptseite, Menü, Einkauf */
@@ -853,23 +863,36 @@ const sec=(id,t,cnt,body)=>hsHide(id)?'':`<details class="hsec" data-sec="${id}"
 function renderHPick(){const el=$('#hpick');if(!el)return;el.innerHTML=HSECS.map(([k,l])=>`<label class="hpk"><input type="checkbox" data-hs="${k}"${hsHide(k)?'':' checked'}><span>${esc(l)}</span></label>`).join('')}
 document.addEventListener('change',e=>{const c=e.target.closest?.('[data-hs]');if(!c)return;hsSave(v=>{const h=new Set(v.hide||[]);c.checked?h.delete(c.dataset.hs):h.add(c.dataset.hs);v.hide=[...h]});renderAll()});
 renderHPick();
-/* Rezept gedrückt halten: schnelle Auswahl (Kategorien, Gruppe, Favorit, Bearbeiten) */
-function quickMenu(id){const r=S.docs[id];if(!r)return;const cs=new Set(r.cats||[]);
- const cats=(S.settings?.groups||[]).map(g=>g.cats.length?`<div class="grp"><span class="gl" data-raw>${esc(g.name)}</span>${g.cats.map(c=>`<button class="chip" data-qc="${esc(c.id)}" aria-pressed="${cs.has(c.id)}"><span class="dot" style="background:${esc(c.color)}"></span><span data-raw>${esc(c.name)}</span></button>`).join('')}</div>`:'').join('');
- $('#confIn').innerHTML=`<h2 style="font-size:22px;margin-bottom:2px" data-raw>${esc(r.title||'Rezept')}</h2><p class="small" style="margin:0 0 12px">Tippe Kategorien an, sie werden sofort gespeichert.</p><div class="catpick" style="margin-bottom:14px">${cats||'<p class="small">Noch keine Kategorien.</p>'}</div>
- <div class="qm"><button class="btn" data-qa="fav">${r.fav?'♥ Favorit':'♡ Favorit'}</button><button class="btn" data-qa="grp">👥 In Gruppe legen</button><button class="btn" data-qa="edit">Bearbeiten</button><button class="btn" data-qa="open">Öffnen</button></div><div class="foot"><button class="btn" id="cNo">Fertig</button></div>`;
- if($('#conf').hidden){window.__qs=true;openOv('#conf');window.__qs=false}$('#cNo').onclick=()=>closeOv('#conf');
- $('#confIn').querySelectorAll('[data-qc]').forEach(b=>b.onclick=async()=>{const x=new Set(S.docs[id].cats||[]);x.has(b.dataset.qc)?x.delete(b.dataset.qc):x.add(b.dataset.qc);try{await put(id,{...S.docs[id],cats:[...x]});b.setAttribute('aria-pressed',x.has(b.dataset.qc))}catch(e){toast('Speichern fehlgeschlagen')}});
- $('#confIn').querySelectorAll('[data-qa]').forEach(b=>b.onclick=async()=>{const k=b.dataset.qa;
-  if(k==='fav'){try{await put(id,{...S.docs[id],fav:!S.docs[id].fav});quickMenu(id)}catch(e){toast('Speichern fehlgeschlagen')}return}
-  closeOv('#conf');setTimeout(()=>k==='grp'?putInGroup(id):k==='edit'?openEditor(id):openDetail(id),50)})}
+/* Rezepte sammeln: gedrückt halten startet die Mehrfach-Auswahl, dann alle auf einmal einsortieren */
+const SEL=new Set();
+function applySel(){document.body.classList.toggle('selmode',SEL.size>0);document.querySelectorAll('.card[data-open]').forEach(c=>c.classList.toggle('sel',SEL.has(c.dataset.open)));
+ let bar=$('#selbar');if(!bar){bar=document.createElement('div');bar.id='selbar';bar.hidden=true;bar.innerHTML='<b id="selN"></b><button class="btn sm" data-sb="cat">Kategorie</button><button class="btn sm" data-sb="grp">👥 Gruppe</button><button class="btn sm" data-sb="fav">♥</button><button class="btn sm ghost" data-sb="x" aria-label="Auswahl beenden">✕</button>';document.body.appendChild(bar);
+  bar.addEventListener('click',e=>{const k=e.target.closest('[data-sb]')?.dataset.sb;if(!k)return;if(k==='x'){SEL.clear();applySel()}else if(k==='cat')selCats();else if(k==='grp')selGroup();else selFav()})}
+ bar.hidden=!SEL.size;$('#selN').textContent=SEL.size+(SEL.size===1?' ausgewählt':' ausgewählt')}
+const selIds=()=>[...SEL].filter(id=>S.docs[id]);
+async function selFav(){const ids=selIds();const all=ids.every(id=>S.docs[id].fav);try{for(const id of ids)await put(id,{...S.docs[id],fav:!all});toast(all?'Favorit entfernt':'Als Favorit markiert ✓')}catch(e){toast('Speichern fehlgeschlagen')}}
+function selSheet(html){$('#confIn').innerHTML=html;if($('#conf').hidden){window.__qs=true;openOv('#conf');window.__qs=false}$('#cNo').onclick=()=>closeOv('#conf')}
+function selCats(){const ids=selIds();if(!ids.length)return;
+ const has=c=>ids.every(id=>(S.docs[id].cats||[]).includes(c));
+ const cats=(S.settings?.groups||[]).map(g=>g.cats.length?`<div class="grp"><span class="gl" data-raw>${esc(g.name)}</span>${g.cats.map(c=>`<button class="chip" data-qc="${esc(c.id)}" aria-pressed="${has(c.id)}"><span class="dot" style="background:${esc(c.color)}"></span><span data-raw>${esc(c.name)}</span></button>`).join('')}</div>`:'').join('');
+ selSheet(`<h2 style="font-size:22px;margin-bottom:2px">Kategorien für ${ids.length} ${ids.length===1?'Rezept':'Rezepte'}</h2><p class="small" style="margin:0 0 12px">Tippe an, was für alle gelten soll. Es wird sofort gespeichert.</p><div class="catpick" style="margin-bottom:14px">${cats||'<p class="small">Noch keine Kategorien.</p>'}</div><div class="foot"><button class="btn" id="cNo">Fertig</button></div>`);
+ $('#confIn').querySelectorAll('[data-qc]').forEach(b=>b.onclick=async()=>{const c=b.dataset.qc,on=!has(c);b.disabled=true;
+  try{for(const id of ids){const x=new Set(S.docs[id].cats||[]);on?x.add(c):x.delete(c);await put(id,{...S.docs[id],cats:[...x]})}b.setAttribute('aria-pressed',on)}catch(e){toast('Speichern fehlgeschlagen')}b.disabled=false})}
+function selGroup(){const ids=selIds();if(!ids.length)return;
+ if(!GROUPS.length){toast('Erstelle zuerst eine Gruppe (Bereich „Gruppen“)');return}
+ selSheet(`<h2 style="font-size:22px;margin-bottom:8px">In welche Gruppe?</h2><p class="small">${ids.length} ${ids.length===1?'Rezept kommt':'Rezepte kommen'} in die Gruppe. Alle dort sehen sie und können sie kopieren. Deine Originale bleiben bei dir.</p><div style="display:flex;flex-direction:column;gap:6px;margin:10px 0" data-raw>${GROUPS.map(g=>`<button class="btn" data-pg="${esc(g.id)}">👥 ${esc(g.name)}</button>`).join('')}</div><div class="foot"><button class="btn" id="cNo">Abbrechen</button></div>`);
+ $('#confIn').querySelectorAll('[data-pg]').forEach(b=>b.onclick=async()=>{b.disabled=true;
+  const {error}=await sb.from('group_recipes').insert(ids.map(id=>({group_id:b.dataset.pg,added_name:meName().slice(0,60),data:shareObj(S.docs[id])})));
+  closeOv('#conf');if(error)toast('Hat nicht geklappt');else{toast('In die Gruppe gelegt ✓');SEL.clear();applySel()}})}
 (()=>{let t=null,sx=0,sy=0,fired=0;
  const stop=()=>{clearTimeout(t);t=null};
- document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.card[data-open]');if(!c||e.button>0)return;sx=e.clientX;sy=e.clientY;stop();t=setTimeout(()=>{t=null;fired=Date.now();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}quickMenu(c.dataset.open)},550)});
+ document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.card[data-open]');if(!c||e.button>0)return;sx=e.clientX;sy=e.clientY;stop();t=setTimeout(()=>{t=null;fired=Date.now();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}SEL.add(c.dataset.open);applySel()},550)});
  document.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)stop()});
  ['pointerup','pointercancel','scroll'].forEach(n=>document.addEventListener(n,stop,true));
  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.card[data-open]'))e.preventDefault()});
- document.addEventListener('click',e=>{if(Date.now()-fired<700&&e.target.closest&&e.target.closest('.card[data-open]')){e.stopPropagation();e.preventDefault()}},true)})();
+ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.card[data-open]');if(!c)return;
+  if(Date.now()-fired<700){e.stopPropagation();e.preventDefault();return}
+  if(SEL.size){e.stopPropagation();e.preventDefault();const id=c.dataset.open;SEL.has(id)?SEL.delete(id):SEL.add(id);applySel()}},true)})();
 function renderHome(all){
  const home=S.filter==='all'&&!S.q&&!fCount();
  const has=f=>all.some(f);const Fm=S.F;
@@ -963,7 +986,7 @@ function cntTxt(n,k){const tr=window.I18N&&I18N.lang==='tr';const W={ing:['Zutat
 function renderGrid(){
  const all=recipes(),list=sortList(all.filter(matches));renderHome(all);
  const gh=$('#ghead');gh.hidden=!list.length;$('#gheadT').textContent=S.filter==='all'&&!S.q&&!fCount()?'Alle Rezepte':(window.I18N&&I18N.lang==='tr'?list.length+' tarif':list.length+' Treffer');$('#sortSel').value=S.sort;
- $('#grid').innerHTML=list.map(cardHtml).join('');
+ $('#grid').innerHTML=list.map(cardHtml).join('');setTimeout(applySel,0);
  const homeMode=S.filter==='all'&&!S.q&&!fCount();const gOpen=!homeMode||hsOpen('all');$('#grid').hidden=!gOpen;gh.classList.toggle('collapsible',homeMode);gh.classList.toggle('closed',!gOpen);
  const fl=S.filter==='all'?'Meine Rezepte':S.filter==='fav'?'Favoriten':(catById(S.filter)?.name||'Rezepte');$('#gtitle').textContent=S.q?'Suche':fl;
  const hero=$('#hero');const top=document.documentElement.dataset.design==='bistro'&&S.filter==='all'&&!S.q?(all.find(r=>r.fav&&(r.cover||(r.images||[])[0]))||all.find(r=>r.cover||(r.images||[])[0])):null;
@@ -1041,7 +1064,8 @@ function renderDetail(id){
  ${hero}${gal.length?`<div class="gal">${gal.map(g=>`<img src="${esc(imgSrc(g))}" alt="" data-zoom="${esc(g)}">`).join('')}</div>`:''}
  <div class="stats" data-raw>${base?`<span class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-3-1.8-5.3-4.5-5.9"/></svg>${cntTxt(cur,'por')}</span>`:''}${(r.ingredients||[]).length?`<span class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11h14l-1.5 8.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></svg>${cntTxt(r.ingredients.length,'ing')}</span>`:''}${(r.steps||[]).length?`<span class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>${cntTxt(r.steps.length,'step')}</span>`:''}</div>
  ${factsHtml(r0)}
- <div class="tags">${`<span class="tag">${esc(PLAT[r.platform]||'Rezept')}</span>`+(T?'<span class="tag">Übersetzt</span>':'')+cats.map(c=>`<span class="tag" style="background:${esc(c.color)};color:#fff">${esc(c.name)}</span>`).join('')}</div>
+ <div class="tags">${`<span class="tag">${esc(PLAT[r.platform]||'Rezept')}</span>`+(T?'<span class="tag">Übersetzt</span>':'')}</div>
+ ${allCats().length?`<div class="dcats" data-raw>${allCats().map(c=>`<button class="chip" data-dc="${esc(c.id)}" aria-pressed="${(r.cats||[]).includes(c.id)}"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('')}</div>`:''}
  <div class="acts">
   ${okUrl(r.url)?`<a class="btn pri" href="${esc(r.url)}" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>${['tiktok','instagram','youtube','facebook'].includes(r.platform)?'Video öffnen':'Seite öffnen'}</a>`:''}
   ${(r.ingredients||[]).length?'<button class="btn" id="dCart">Auf die Einkaufsliste</button>':''}
@@ -1063,6 +1087,7 @@ function renderDetail(id){
  if(q('#dShare'))q('#dShare').onclick=()=>shareMenu(id);
  q('#dPrint').onclick=()=>window.print();
  q('#dEdit').onclick=()=>{closeOv('#detail');openEditor(id)};
+ $('#detailIn').querySelectorAll('[data-dc]').forEach(b=>b.onclick=async()=>{const x=new Set(S.docs[id].cats||[]);x.has(b.dataset.dc)?x.delete(b.dataset.dc):x.add(b.dataset.dc);try{await put(id,{...S.docs[id],cats:[...x]})}catch(e){toast('Speichern fehlgeschlagen')}});
  q('#dFav').onclick=async()=>{try{await put(id,{...S.docs[id],fav:!r.fav})}catch(e){toast('Speichern fehlgeschlagen')}};
  q('#dDel').onclick=async()=>{if(await ask('Rezept löschen?','„'+(r.title||'Ohne Titel')+'“ wird endgültig gelöscht.','Löschen')){closeOv('#detail');try{await del(id);toast('Rezept gelöscht')}catch(e){toast('Löschen fehlgeschlagen')}}};
  if(q('#dCook'))q('#dCook').onclick=()=>openCook(r);
