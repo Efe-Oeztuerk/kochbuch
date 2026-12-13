@@ -9,6 +9,16 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+// Tageslimit pro Konto (und insgesamt) – schützt den KI-Schlüssel vor Missbrauch. Fehlt die Datenbank-Funktion, wird nicht blockiert.
+async function quota(sb: ReturnType<typeof createClient>, kind: string, perUser: number, cap: number) {
+  try {
+    const { data, error } = await sb.rpc("use_quota", { p_kind: kind, p_per_user: perUser, p_global_cap: cap });
+    if (error) { console.error("quota", error.message); return true; }
+    return data !== false;
+  } catch (_) { return true; }
+}
+const LIMIT_MSG = "Das Tageslimit ist erreicht – bitte morgen wieder versuchen.";
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -18,6 +28,7 @@ Deno.serve(async (req) => {
   if (!user) return json({ error: "Bitte anmelden." }, 401);
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) return json({ error: "no_key" });
+  if (!await quota(sb, "scale", 60, 3000)) return json({ error: LIMIT_MSG }, 429);
 
   // deno-lint-ignore no-explicit-any
   let body: any = {};

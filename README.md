@@ -19,3 +19,7 @@ Persönliches Kochbuch im Browser: Rezepte als Links (TikTok, Instagram, YouTube
 ## Icons
 
 Die Symbole in `icons/` stammen aus [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) von Microsoft (3D-Variante, MIT-Lizenz).
+
+## Missbrauchsschutz
+- `supabase/migrations/002_oeffentlich.sql`: Tageslimits für die KI-Funktionen pro Konto (Rezept erkennen 40, Übersetzen 60, Portionen 60, Einordnen 150, Link lesen 150) und insgesamt pro Tag. Ohne die Migration laufen die Funktionen ohne Limit weiter.
+- Link-Import holt keine Adressen im internen Netz.

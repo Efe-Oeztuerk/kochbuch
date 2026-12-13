@@ -310,7 +310,7 @@
     "Benutzername": "Kullanıcı adı",
     "z. B. mama": "örn. anne",
     "Passwort": "Şifre",
-    "Mindestens 6 Zeichen. Du bleibst danach auf diesem Gerät angemeldet.": "En az 6 karakter. Sonra bu cihazda oturumun açık kalır.",
+    "Mindestens 6 Zeichen. Du bleibst danach auf diesem Gerät angemeldet. Bitte merke dir das Passwort gut – es gibt keine Zurücksetzung per E-Mail.": "En az 6 karakter. Sonra bu cihazda oturumun açık kalır. Lütfen şifreni iyi hatırla – e-posta ile sıfırlama yoktur.",
     "Einladungscode": "Davet kodu",
     "Bekommst du von der Person, die dich eingeladen hat.": "Seni davet eden kişiden alırsın.",
     "Anmelden": "Giriş yap",
