@@ -579,6 +579,11 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 @media(max-width:760px){.inboxBtn .inboxTx{display:none}.inboxBtn{width:44px;padding:0;justify-content:center}.inboxBtn{order:1}}
 .inbrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .inprev li::before{display:none!important}.inprev li{grid-template-columns:minmax(4em,30%) minmax(0,1fr)!important;cursor:default}
+.inbtabs{display:flex;gap:8px;margin:0 0 14px}
+.inbrow.sent{cursor:default}
+.stp{flex:none;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--mut)}
+.stp.ok{background:color-mix(in srgb,var(--acc2) 22%,transparent);color:var(--acc2)}
+.stp.no{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
 #inbBack{font-size:26px;line-height:1}
 .qm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qm .btn{justify-content:center;min-height:48px}
@@ -792,8 +797,14 @@ function shareMenu(id){const r=S.docs[id];if(!r)return;
  $('#confIn').querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{const k=b.dataset.sm;closeOv('#conf');setTimeout(()=>k==='link'?shareRecipe(id):k==='user'?sendRecipe(id):putInGroup(id),50)})}
 /* Posteingang */
 let INBOX=[];setInterval(()=>{if(S.user&&!document.hidden)loadInbox()},60000);
-async function loadInbox(){if(!S.user)return;const {data,error}=await sb.from('inbox').select('id,from_name,data,created_at').order('created_at',{ascending:false});if(error)return;const had=INBOX.length;INBOX=data||[];renderInbox();if(INBOX.length>had)toast('Neues Rezept im Posteingang')}
-let INB_VIEW=null;
+let SENT=[];
+async function loadInbox(){if(!S.user)return;
+ let r=await sb.from('inbox').select('id,from_name,data,created_at').eq('to_user',S.user.id).eq('status','zugestellt').order('created_at',{ascending:false});
+ if(r.error)r=await sb.from('inbox').select('id,from_name,data,created_at').order('created_at',{ascending:false});
+ const {data,error}=r;if(error)return;
+ sb.from('inbox').select('id,to_name,data,created_at,status').eq('from_user',S.user.id).order('created_at',{ascending:false}).limit(30).then(({data:d,error:e})=>{SENT=e?[]:(d||[]);if(!$('#inbox').hidden)renderInbox()});
+ const had=INBOX.length;INBOX=data||[];renderInbox();if(INBOX.length>had)toast('Neues Rezept im Posteingang')}
+let INB_VIEW=null,INB_TAB='in';
 function renderInbox(){const n=INBOX.length;
  document.querySelectorAll('.inboxDot').forEach(d=>{d.hidden=!n;d.textContent=n});
  if($('#inbox').hidden)return;
@@ -810,14 +821,18 @@ function renderInbox(){const n=INBOX.length;
   ${!ing&&!st?'<p class="small">Dieses Rezept hat keine Zutaten oder Schritte.</p>':''}
   <div class="foot"><button class="btn" data-skip="${esc(x.id)}">Ablehnen</button><button class="btn pri" data-take="${esc(x.id)}">Übernehmen</button></div>`;
   $('#inbBack').onclick=()=>{INB_VIEW=null;renderInbox()};return}
- $('#inboxIn').innerHTML=head('Posteingang')+`<p class="small" style="margin:-8px 0 14px">Dein Benutzername: <b data-raw>${esc(meName())}</b>. Wer dir ein Rezept schicken will, gibt diesen Namen ein.</p>`+
-  (n?INBOX.map(y=>`<button class="inbrow" data-iv="${esc(y.id)}"><span><b data-raw>${esc(y.data.t||'Rezept')}</b><br><span class="small">von <span data-raw>${esc(y.from_name)}</span></span></span><span class="small">Ansehen ›</span></button>`).join(''):'<p class="small" style="padding:24px 0;text-align:center">Noch nichts angekommen. Rezepte, die dir jemand schickt, erscheinen hier und du kannst sie erst ansehen, bevor du sie übernimmst.</p>')}
-$('#inboxBtn').onclick=()=>{INB_VIEW=null;openOv('#inbox');renderInbox()};
-$('#inboxIn').addEventListener('click',e=>{const b=e.target.closest('[data-iv]');if(b){INB_VIEW=b.dataset.iv;renderInbox();$('#inboxIn').scrollTop=0}});
+const sentTab=INB_TAB==='sent';
+ const fd=t=>{try{return new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})}catch(e){return''}};
+ const ST={zugestellt:['Zugestellt',''],angenommen:['Angenommen','ok'],abgelehnt:['Abgelehnt','no']};
+ const rows=sentTab?(SENT.length?SENT.map(y=>{const st=ST[y.status]||ST.zugestellt;return `<div class="inbrow sent"><span><b data-raw>${esc(y.data?.t||'Rezept')}</b><br><span class="small">an <span data-raw>${esc(y.to_name||'?')}</span> · ${fd(y.created_at)}</span></span><span class="stp ${st[1]}">${st[0]}</span></div>`}).join(''):'<p class="small" style="padding:24px 0;text-align:center">Du hast noch kein Rezept geschickt. Öffne ein Rezept, tippe auf „An Benutzer senden“, dann siehst du hier, ob es zugestellt, angenommen oder abgelehnt wurde.</p>'):
+  (n?INBOX.map(y=>`<button class="inbrow" data-iv="${esc(y.id)}"><span><b data-raw>${esc(y.data.t||'Rezept')}</b><br><span class="small">von <span data-raw>${esc(y.from_name)}</span></span></span><span class="small">Ansehen ›</span></button>`).join(''):'<p class="small" style="padding:24px 0;text-align:center">Noch nichts angekommen. Rezepte, die dir jemand schickt, erscheinen hier und du kannst sie erst ansehen, bevor du sie übernimmst.</p>');
+ $('#inboxIn').innerHTML=head('Posteingang')+`<p class="small" style="margin:-8px 0 12px">Dein Benutzername: <b data-raw>${esc(meName())}</b>. Wer dir ein Rezept schicken will, gibt diesen Namen ein.</p><div class="inbtabs"><button class="chip" data-it="in" aria-pressed="${!sentTab}">Empfangen${n?' ('+n+')':''}</button><button class="chip" data-it="sent" aria-pressed="${sentTab}">Gesendet</button></div>`+rows}
+$('#inboxBtn').onclick=()=>{INB_VIEW=null;INB_TAB='in';loadInbox();openOv('#inbox');renderInbox()};
+$('#inboxIn').addEventListener('click',e=>{const tb=e.target.closest('[data-it]');if(tb){INB_TAB=tb.dataset.it;renderInbox();return}const b=e.target.closest('[data-iv]');if(b){INB_VIEW=b.dataset.iv;renderInbox();$('#inboxIn').scrollTop=0}});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-take]'),k=e.target.closest('[data-skip]');if(!t&&!k)return;
  const id=(t||k).dataset[t?'take':'skip'],x=INBOX.find(y=>y.id===id);if(!x)return;
  try{if(t){await importShared(x.data);toast('Rezept übernommen ✓')}
-  const {error}=await sb.from('inbox').delete().eq('id',id);if(error)throw error;INBOX=INBOX.filter(y=>y.id!==id);renderInbox()}catch(err){toast('Das hat nicht geklappt')}});
+  let {error}=await sb.from('inbox').update({status:t?'angenommen':'abgelehnt'}).eq('id',id);if(error){({error}=await sb.from('inbox').delete().eq('id',id))}if(error)throw error;INBOX=INBOX.filter(y=>y.id!==id);renderInbox()}catch(err){toast('Das hat nicht geklappt')}});
 let INCOMING=null;
 (async()=>{const m=location.hash.match(/^#r=([zj][A-Za-z0-9_-]+)$/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
  try{INCOMING=await unpackRecipe(m[1]);if(S.ready)handleIncoming()}catch(e){INCOMING=null}})();
