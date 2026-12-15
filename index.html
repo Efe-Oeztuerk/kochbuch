@@ -90,7 +90,8 @@ button{cursor:pointer}
     <label class="search"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Rezept oder Zutat suchen …" aria-label="Suchen"></label>
     <button class="btn pri" id="addBtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Rezept</button>
     <button class="btn" id="cartBtn" aria-label="Einkaufsliste"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.5 9h-11zM5 7 4 3H2M9 20.5h.01M16 20.5h.01"/></svg>Einkauf<span class="cartb"></span></button>
-    <button class="btn" id="menuBtn" aria-label="Menü"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü<span class="inboxDot tag" hidden style="margin-left:6px"></span></button>
+    <button class="btn" id="menuBtn" aria-label="Menü"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button>
+    <button class="btn inboxBtn" id="inboxBtn" aria-label="Posteingang"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg><span class="inboxTx">Posteingang</span><span class="inboxDot tag" hidden></span></button>
   </div>
 </header>
 <nav class="bnav" aria-label="Navigation">
@@ -98,7 +99,7 @@ button{cursor:pointer}
  <button id="bnFav"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Favoriten</button>
  <button class="fab" id="bnAdd" aria-label="Rezept hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg></button>
  <button id="bnCart"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.5 9h-11zM5 7 4 3H2M9 20.5h.01M16 20.5h.01"/></svg><span class="cartb"></span>Einkauf</button>
- <button id="bnMenu"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü<span class="inboxDot tag" hidden style="margin-left:6px"></span></button>
+ <button id="bnMenu"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menü</button>
 </nav>
 <div class="note" id="status">Kochbuch wird geladen …</div>
 <div class="quick" id="quick"></div>
@@ -300,7 +301,6 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 <div class="ov side" id="menu" hidden>
   <aside class="drawer" role="dialog" aria-label="Menü">
     <div class="shead"><h2>Menü</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
-    <section class="dsec" id="inboxSec" hidden><h3>📥 Von anderen geschickt</h3><div id="inboxList"></div></section>
     <section class="dsec"><h3>👥 Gruppen</h3><p class="small">Gemeinsame Rezeptsammlungen, z. B. mit der Familie oder Freunden.</p><div id="grpList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div><button class="btn pri" id="grpNew">+ Neue Gruppe erstellen</button></section>
     <section class="dsec"><h3>Sprache</h3><div class="lpick" id="lpick" data-raw><button class="chip" data-lang="de">🇩🇪 Deutsch</button><button class="chip" data-lang="tr">🇹🇷 Türkçe</button></div></section>
     <section class="dsec" id="shareSec"><h3>Aus Instagram &amp; TikTok teilen</h3>
@@ -389,6 +389,7 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 .crow input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--card)}
 .ib{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
 </style>
+<div class="ov" id="inbox" hidden><div class="sheet" role="dialog" aria-modal="true" id="inboxIn"></div></div>
 <div class="ov" id="grp" hidden><div class="sheet" role="dialog" aria-modal="true" id="grpIn"></div></div>
 <div class="ov" id="cats" hidden><div class="sheet" role="dialog" aria-modal="true" id="catsIn"></div></div>
 
@@ -573,6 +574,12 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 .card.sel .ph{outline:4px solid var(--acc);outline-offset:-4px}
 .card.sel .ph::after{content:"✓";position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-items:center;font-weight:700}
 .card.sel{opacity:.92}
+.inboxBtn{position:relative;padding:0 14px}
+.inboxBtn .inboxDot{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:10px;background:var(--acc);color:var(--onacc);font-size:12px;display:grid;place-items:center;padding:0 5px}
+@media(max-width:760px){.inboxBtn .inboxTx{display:none}.inboxBtn{width:44px;padding:0;justify-content:center}.inboxBtn{order:1}}
+.inbrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.inprev li::before{display:none!important}.inprev li{grid-template-columns:minmax(4em,30%) minmax(0,1fr)!important;cursor:default}
+#inbBack{font-size:26px;line-height:1}
 .qm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qm .btn{justify-content:center;min-height:48px}
 /* Rezeptseite, Menü, Einkauf */
@@ -785,9 +792,28 @@ function shareMenu(id){const r=S.docs[id];if(!r)return;
  $('#confIn').querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{const k=b.dataset.sm;closeOv('#conf');setTimeout(()=>k==='link'?shareRecipe(id):k==='user'?sendRecipe(id):putInGroup(id),50)})}
 /* Posteingang */
 let INBOX=[];setInterval(()=>{if(S.user&&!document.hidden)loadInbox()},60000);
-async function loadInbox(){if(!S.user)return;const {data,error}=await sb.from('inbox').select('id,from_name,data,created_at').order('created_at',{ascending:false});if(error)return;const had=INBOX.length;INBOX=data||[];renderInbox();if(INBOX.length>had)toast('Neues Rezept im Menü: „Von anderen geschickt“')}
-function renderInbox(){const n=INBOX.length;const sec=$('#inboxSec');if(!sec)return;sec.hidden=!n;$('#inboxList').innerHTML=INBOX.map(x=>`<div class="inb" style="margin-bottom:12px" data-id="${esc(x.id)}"><b data-raw>${esc(x.data.t||'Rezept')}</b><span class="small"> von <span data-raw>${esc(x.from_name)}</span></span><div style="margin-top:6px"><button class="btn sm pri" data-take="${esc(x.id)}">Übernehmen</button> <button class="btn sm ghost" data-skip="${esc(x.id)}">Ablehnen</button></div></div>`).join('');
- document.querySelectorAll('.inboxDot').forEach(d=>{d.hidden=!n;d.textContent=n})}
+async function loadInbox(){if(!S.user)return;const {data,error}=await sb.from('inbox').select('id,from_name,data,created_at').order('created_at',{ascending:false});if(error)return;const had=INBOX.length;INBOX=data||[];renderInbox();if(INBOX.length>had)toast('Neues Rezept im Posteingang')}
+let INB_VIEW=null;
+function renderInbox(){const n=INBOX.length;
+ document.querySelectorAll('.inboxDot').forEach(d=>{d.hidden=!n;d.textContent=n});
+ if($('#inbox').hidden)return;
+ const x=INB_VIEW&&INBOX.find(y=>y.id===INB_VIEW);if(INB_VIEW&&!x)INB_VIEW=null;
+ const head=(t,back)=>`<div class="shead">${back?'<button class="x" id="inbBack" aria-label="Zurück">‹</button>':''}<h2 data-raw>${esc(t)}</h2><button class="x" data-close aria-label="Schließen">✕</button></div>`;
+ if(x){const o=x.data||{};const ing=(o.i||[]).map(i=>`<li><span class="am">${esc([i.amount,i.unit].filter(v=>v!==''&&v!=null).join(' '))}</span><span>${esc(i.name||'')}</span></li>`).join('');
+  const st=(o.s||[]).map(t=>`<li>${esc(t)}</li>`).join('');
+  $('#inboxIn').innerHTML=head(o.t||'Rezept',true)+`<p class="small" style="margin:-8px 0 12px">Geschickt von <b data-raw>${esc(x.from_name)}</b>. Sieh es dir an und entscheide dann.</p>
+  ${okUrl(o.c)?`<div class="dhero"><img src="${esc(o.c)}" alt=""></div>`:''}
+  ${o.po?`<p class="small">${esc(o.po)} Portionen</p>`:''}
+  ${ing?`<h3 style="font-size:20px;margin:14px 0 6px">Zutaten</h3><ul class="ing inprev" data-raw>${ing}</ul>`:''}
+  ${st?`<h3 style="font-size:20px;margin:18px 0 8px">Zubereitung</h3><ol class="steps" data-raw>${st}</ol>`:''}
+  ${o.n?`<div class="notes" style="margin-top:14px" data-raw>${esc(o.n)}</div>`:''}
+  ${!ing&&!st?'<p class="small">Dieses Rezept hat keine Zutaten oder Schritte.</p>':''}
+  <div class="foot"><button class="btn" data-skip="${esc(x.id)}">Ablehnen</button><button class="btn pri" data-take="${esc(x.id)}">Übernehmen</button></div>`;
+  $('#inbBack').onclick=()=>{INB_VIEW=null;renderInbox()};return}
+ $('#inboxIn').innerHTML=head('Posteingang')+`<p class="small" style="margin:-8px 0 14px">Dein Benutzername: <b data-raw>${esc(meName())}</b>. Wer dir ein Rezept schicken will, gibt diesen Namen ein.</p>`+
+  (n?INBOX.map(y=>`<button class="inbrow" data-iv="${esc(y.id)}"><span><b data-raw>${esc(y.data.t||'Rezept')}</b><br><span class="small">von <span data-raw>${esc(y.from_name)}</span></span></span><span class="small">Ansehen ›</span></button>`).join(''):'<p class="small" style="padding:24px 0;text-align:center">Noch nichts angekommen. Rezepte, die dir jemand schickt, erscheinen hier und du kannst sie erst ansehen, bevor du sie übernimmst.</p>')}
+$('#inboxBtn').onclick=()=>{INB_VIEW=null;openOv('#inbox');renderInbox()};
+$('#inboxIn').addEventListener('click',e=>{const b=e.target.closest('[data-iv]');if(b){INB_VIEW=b.dataset.iv;renderInbox();$('#inboxIn').scrollTop=0}});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-take]'),k=e.target.closest('[data-skip]');if(!t&&!k)return;
  const id=(t||k).dataset[t?'take':'skip'],x=INBOX.find(y=>y.id===id);if(!x)return;
  try{if(t){await importShared(x.data);toast('Rezept übernommen ✓')}
