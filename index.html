@@ -579,6 +579,14 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 @media(max-width:760px){.inboxBtn .inboxTx{display:none}.inboxBtn{width:44px;padding:0;justify-content:center}.inboxBtn{order:1}}
 .inbrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .inprev li::before{display:none!important}.inprev li{grid-template-columns:minmax(4em,30%) minmax(0,1fr)!important;cursor:default}
+.gprow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px 8px 8px;margin-bottom:8px;min-height:64px}
+.gprow:disabled{opacity:.5}
+.gpth{flex:none;width:48px;height:48px;border-radius:12px;background:var(--soft);overflow:hidden}
+.gpth img{width:100%;height:100%;object-fit:cover;display:block}
+.gpt{flex:1;min-width:0}
+.gpck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line)}
+.gprow[aria-pressed=true]{border-color:var(--acc)}
+.gprow[aria-pressed=true] .gpck{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 4px var(--card)}
 .sugs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .sugs .chip{min-height:34px;font-size:14px}
 .inbtabs{display:flex;gap:8px;margin:0 0 14px}
@@ -781,14 +789,37 @@ async function openGroup(gid){const g=GROUPS.find(x=>x.id===gid);if(!g)return;GC
  <div class="tags" data-raw>${mem.map(x=>`<span class="tag">${esc(x.display_name)}${x.user_id===g.owner?' ★':''}${own&&x.user_id!==S.user.id?` <a href="#" style="color:inherit;text-decoration:none;margin-left:4px" data-rm="${esc(x.user_id)}" aria-label="Entfernen">✕</a>`:''}</span>`).join('')}</div>
  ${own?`<div style="display:flex;gap:6px;margin:10px 0"><input id="gAdd" class="inp" placeholder="Benutzername hinzufügen" autocapitalize="none" autocomplete="off" style="flex:1"><button class="btn pri" id="gAddB">Hinzufügen</button></div><div class="sugs" hidden></div><p class="small warn" id="gErr"></p>`:''}
  <h3 style="margin:16px 0 8px">Rezepte (${rec.length})</h3>
- ${rec.length?rec.map(x=>`<div class="inb" style="margin-bottom:10px"><b data-raw>${esc(x.data.t||'Rezept')}</b> <span class="small">von <span data-raw>${esc(x.added_name)}</span></span><div style="margin-top:6px"><button class="btn sm pri" data-gtake="${esc(x.id)}">In mein Kochbuch</button>${x.added_by===S.user.id||own?` <button class="btn sm ghost" data-gdel="${esc(x.id)}">Entfernen</button>`:''}</div></div>`).join(''):'<p class="small">Noch keine Rezepte. Öffne ein Rezept und tippe auf „In Gruppe legen“.</p>'}
+ <button class="btn pri" id="gPick" style="width:100%;justify-content:center;margin-bottom:12px">+ Rezepte hinzufügen</button>
+ ${rec.length?rec.map(x=>`<div class="inb" style="margin-bottom:10px"><b data-raw>${esc(x.data.t||'Rezept')}</b> <span class="small">von <span data-raw>${esc(x.added_name)}</span></span><div style="margin-top:6px"><button class="btn sm pri" data-gtake="${esc(x.id)}">In mein Kochbuch</button>${x.added_by===S.user.id||own?` <button class="btn sm ghost" data-gdel="${esc(x.id)}">Entfernen</button>`:''}</div></div>`).join(''):'<p class="small">Noch keine Rezepte. Tippe oben auf „Rezepte hinzufügen“.</p>'}
  <div style="margin-top:20px">${own?'<button class="btn ghost" id="gDelG">Gruppe löschen</button>':'<button class="btn ghost" id="gLeave">Gruppe verlassen</button>'}</div>`;
  GREC=rec;openOv('#grp');
  const q=x=>$('#grpIn').querySelector(x);
+ if(q('#gPick'))q('#gPick').onclick=()=>groupPicker(gid,rec);
  if(q('#gAdd'))wireSug($('#grpIn'),q('#gAdd'),mem.map(x=>x.display_name));
  if(q('#gAddB'))q('#gAddB').onclick=async()=>{const to=q('#gAdd').value.trim();if(!to)return;q('#gAddB').disabled=true;try{await fn('group-add',{group_id:gid,to});openGroup(gid);toast('Hinzugefügt ✓')}catch(e){q('#gErr').textContent=e.message||'Hat nicht geklappt';q('#gAddB').disabled=false}};
  if(q('#gDelG'))q('#gDelG').onclick=async()=>{if(await ask('Gruppe löschen?','„'+g.name+'“ und alle Rezepte darin werden für alle gelöscht. Eure eigenen Kopien bleiben.','Löschen')){const {error}=await sb.from('groups').delete().eq('id',gid);if(error)toast('Löschen fehlgeschlagen');else{closeOv('#grp');loadGroups()}}};
  if(q('#gLeave'))q('#gLeave').onclick=async()=>{if(await ask('Gruppe verlassen?','Du siehst die Rezepte der Gruppe dann nicht mehr.','Verlassen')){const {error}=await sb.from('group_members').delete().eq('group_id',gid).eq('user_id',S.user.id);if(error)toast('Hat nicht geklappt');else{closeOv('#grp');loadGroups()}}}}
+/* Rezepte für eine Gruppe aus dem eigenen Kochbuch auswählen */
+function groupPicker(gid,rec){const g=GROUPS.find(x=>x.id===gid);if(!g)return;const sel=new Set();
+ const inG=new Set((rec||[]).map(x=>String(x.data?.t||'').trim().toLowerCase()));
+ const all=recipes().filter(r=>r.title);
+ const draw=()=>{const qv=($('#gpQ')?.value||'').trim().toLowerCase();
+  const list=all.filter(r=>!qv||String(r.title).toLowerCase().includes(qv));
+  $('#gpList').innerHTML=list.length?list.map(r=>{const dup=inG.has(String(r.title).trim().toLowerCase());const c=r.cover||(r.images||[])[0];
+   return `<button class="gprow" data-gp="${esc(r.id)}" aria-pressed="${sel.has(r.id)}"${dup?' disabled':''}><span class="gpth">${c?`<img src="${esc(imgSrc(c))}" alt="" loading="lazy">`:''}</span><span class="gpt"><b data-raw>${esc(r.title)}</b>${dup?'<br><span class="small">schon in der Gruppe</span>':''}</span><span class="gpck"></span></button>`}).join(''):'<p class="small" style="padding:20px 0;text-align:center">Nichts gefunden.</p>';
+  $('#gpOk').disabled=!sel.size;$('#gpOk').textContent=sel.size?sel.size+' hinzufügen':'Auswählen';};
+ $('#grpIn').innerHTML=`<div class="shead"><button class="x" id="gpBack" aria-label="Zurück">‹</button><h2 data-raw>Zu „${esc(g.name)}“</h2><button class="x" data-close aria-label="Schließen">✕</button></div>
+ <input id="gpQ" class="inp" type="search" placeholder="Rezept suchen" style="width:100%;margin-bottom:10px"><div id="gpList"></div>
+ <div class="foot"><button class="btn" id="gpCancel">Abbrechen</button><button class="btn pri" id="gpOk" disabled>Auswählen</button></div>`;
+ draw();
+ $('#gpQ').oninput=draw;
+ $('#gpList').onclick=e=>{const b=e.target.closest('[data-gp]');if(!b||b.disabled)return;const id=b.dataset.gp;sel.has(id)?sel.delete(id):sel.add(id);draw()};
+ $('#gpBack').onclick=$('#gpCancel').onclick=()=>openGroup(gid);
+ $('#gpOk').onclick=async()=>{if(!sel.size)return;const b=$('#gpOk');b.disabled=true;
+  const rows=[...sel].filter(id=>S.docs[id]).map(id=>({group_id:gid,added_name:meName().slice(0,60),data:shareObj(S.docs[id])}));
+  const {error}=await sb.from('group_recipes').insert(rows);
+  if(error){toast('Hat nicht geklappt');b.disabled=false;return}
+  toast(rows.length+(rows.length===1?' Rezept':' Rezepte')+' hinzugefügt ✓');openGroup(gid)}}
 let GREC=[];
 document.addEventListener('click',async e=>{const rm=e.target.closest('[data-rm]'),t=e.target.closest('[data-gtake]'),d=e.target.closest('[data-gdel]');if(!rm&&!t&&!d)return;e.preventDefault();
  try{if(rm){const {error}=await sb.from('group_members').delete().eq('group_id',GCUR).eq('user_id',rm.dataset.rm);if(error)throw error;openGroup(GCUR)}
@@ -1125,6 +1156,7 @@ function renderDetail(id){
   ${okUrl(r.url)?`<a class="btn pri" href="${esc(r.url)}" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>${['tiktok','instagram','youtube','facebook'].includes(r.platform)?'Video öffnen':'Seite öffnen'}</a>`:''}
   ${(r.ingredients||[]).length?'<button class="btn" id="dCart">Auf die Einkaufsliste</button>':''}
   <button class="btn" id="dFav">${r.fav?'♥ Favorit':'♡ Favorit'}</button>
+  <button class="btn" id="dGrp">👥 In Gruppe</button>
   <button class="btn" id="dTr"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 7-6 9"/><path d="m13 20 4-9 4 9M14.5 17h5"/></svg>${T?'Original anzeigen':trOk(r0,L)?'Übersetzung anzeigen':isTrPending(r0)?'Übersetze …':'Übersetzen'}</button>
   <button class="btn pri" id="dShare"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/></svg>Teilen ▾</button>
   <button class="btn" id="dPrint">Drucken</button>
@@ -1143,6 +1175,7 @@ function renderDetail(id){
  q('#dPrint').onclick=()=>window.print();
  q('#dEdit').onclick=()=>{closeOv('#detail');openEditor(id)};
  $('#detailIn').querySelectorAll('[data-dc]').forEach(b=>b.onclick=async()=>{const x=new Set(S.docs[id].cats||[]);x.has(b.dataset.dc)?x.delete(b.dataset.dc):x.add(b.dataset.dc);try{await put(id,{...S.docs[id],cats:[...x]})}catch(e){toast('Speichern fehlgeschlagen')}});
+ q('#dGrp').onclick=()=>{closeOv('#detail');setTimeout(()=>putInGroup(id),50)};
  q('#dFav').onclick=async()=>{try{await put(id,{...S.docs[id],fav:!r.fav})}catch(e){toast('Speichern fehlgeschlagen')}};
  q('#dDel').onclick=async()=>{if(await ask('Rezept löschen?','„'+(r.title||'Ohne Titel')+'“ wird endgültig gelöscht.','Löschen')){closeOv('#detail');try{await del(id);toast('Rezept gelöscht')}catch(e){toast('Löschen fehlgeschlagen')}}};
  if(q('#dCook'))q('#dCook').onclick=()=>openCook(r);
