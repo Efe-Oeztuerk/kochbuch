@@ -32,11 +32,11 @@ Deno.serve(async (req) => {
     }
     if (!target) return json({ error: "Diesen Benutzer gibt es nicht. Prüfe die Schreibweise." }, 404);
     if (target.id === me.id) return json({ error: "Das bist du selbst." }, 400);
-    const { count } = await admin.from("inbox").select("id", { count: "exact", head: true }).eq("to_user", target.id);
+    const { count } = await admin.from("inbox").select("id", { count: "exact", head: true }).eq("to_user", target.id).eq("status", "zugestellt");
     if ((count || 0) >= 50) return json({ error: "Der Posteingang dieser Person ist voll." }, 429);
     const un = (me.email || "").endsWith("@nutzer.kochbuch.app") ? (me.email || "").split("@")[0] : me.email || "";
     const fromName = String(me.user_metadata?.name || un).slice(0, 60);
-    const { error } = await admin.from("inbox").insert({ to_user: target.id, from_name: fromName, data: recipe });
+    const { error } = await admin.from("inbox").insert({ to_user: target.id, from_user: me.id, to_name: login.includes("@") ? login : login.slice(0, 60), from_name: fromName, data: recipe });
     if (error) throw error;
     return json({ ok: true });
   } catch (_e) {
