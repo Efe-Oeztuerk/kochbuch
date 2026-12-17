@@ -342,6 +342,11 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .spin{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--acc);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .aiwait{color:var(--acc)}
+.aifail{color:#c0392b;font-weight:600}
+.aibanner{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin:0 0 14px;border-radius:14px;background:color-mix(in srgb,#c0392b 12%,var(--card,#fff));border:1px solid color-mix(in srgb,#c0392b 40%,transparent)}
+.aibanner ul{margin:6px 0 0;padding:0;list-style:none}
+.aibanner li{margin:4px 0}
+.aibanner button.lnk{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;text-align:left}
 .notes{white-space:pre-wrap;background:var(--soft);padding:12px 14px;border-radius:var(--rad)}
 </style>
 <div class="ov" id="fsheet" hidden><div class="sheet" role="dialog" aria-modal="true" id="fsheetIn"></div></div>
@@ -990,6 +995,7 @@ function renderHome(all){
  const on=k=>k==='t30'?Fm.time==='30':k.startsWith('m:')?Fm.methods.has(k.slice(2)):k.startsWith('d:')?Fm.diet.has(k.slice(2)):k.startsWith('c:')?Fm.cuisine.has(k.slice(2)):k==='filter'&&fCount()>0;
  $('#quick').innerHTML=all.length&&!hsHide('quick')?q.map(([k,i,l])=>`<button class="qb" data-q="${esc(k)}" aria-pressed="${on(k)}"><i aria-hidden="true">${i}</i><span>${esc(l)}</span></button>`).join(''):'';
  let h='';
+ {const bad=all.filter(r=>(r.ai==='error'||(r.ai==='pending'&&!isPending(r)))&&!r.aiSeen);if(S.user&&bad.length&&!S.q)h+=`<div class="aibanner" role="alert"><span aria-hidden="true">⚠️</span><div><b>${bad.length===1?'Ein Rezept wurde von der KI nicht erkannt':bad.length+' Rezepte wurden von der KI nicht erkannt'}</b><ul data-raw>${bad.slice(0,5).map(r=>`<li><button class="lnk" data-open="${esc(r.id)}">${esc(r.title||'Ohne Titel')}</button></li>`).join('')}</ul></div></div>`}
  if(home&&S.user)h+=sec('groups','Gruppen',GROUPS.length||'',`<div class="gbtns" data-raw>${GROUPS.map(g=>`<button class="btn sm" data-grp="${esc(g.id)}">👥 ${esc(g.name)}</button>`).join('')}<button class="btn pri sm" id="gHomeNew">+ Gruppe erstellen</button></div>`);
  if(home&&all.length>=4){
   const top=dayPick(all.filter(r=>r.cover||(r.images||[])[0]));
@@ -1038,7 +1044,7 @@ function cardHtml(r){
   const cover=r.cover||(r.images||[])[0];
   const tags=(r.cats||[]).map(catById).filter(Boolean).slice(0,3).map(c=>`<span class="tag">${esc(c.name)}</span>`).join('');
   return `<button class="card" data-open="${esc(r.id)}"><div class="ph">${cover?`<img src="${esc(imgSrc(cover))}" alt="" loading="lazy">`:`<span class="ini">${esc((r.title||'?').trim().charAt(0).toUpperCase())}</span>`}${r.video||['tiktok','instagram','youtube'].includes(r.platform)?'<span class="play"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></span>':''}</div>
-  <div class="cb"><span class="src">${esc(PLAT[r.platform]||'Rezept')}${(r.ingredients||[]).length?`<span data-raw>· ${cntTxt((r.ingredients||[]).length,'ing')}</span>`:''}${isPending(r)?'<span class="aiwait">· KI liest …</span>':''}${r.fav?'<span class="fav">♥</span>':''}</span><h3 data-raw>${esc(r.title||'Ohne Titel')}</h3>${metaRow(r)}<div class="tags">${tags}</div></div></button>`}
+  <div class="cb"><span class="src">${esc(PLAT[r.platform]||'Rezept')}${(r.ingredients||[]).length?`<span data-raw>· ${cntTxt((r.ingredients||[]).length,'ing')}</span>`:''}${isPending(r)?'<span class="aiwait">· KI liest …</span>':r.ai==='error'?'<span class="aifail">· KI-Fehler</span>':''}${r.fav?'<span class="fav">♥</span>':''}</span><h3 data-raw>${esc(r.title||'Ohne Titel')}</h3>${metaRow(r)}<div class="tags">${tags}</div></div></button>`}
 // alte Rezepte einmalig einordnen – kurzer Text-Aufruf an Gemini, eins nach dem anderen (schont das Gratis-Limit)
 let clsBusy=false;
 async function classifyMissing(){if(clsBusy)return;clsBusy=true;try{
@@ -1125,14 +1131,14 @@ const SRCL={website:'Website',caption:'Beschreibung',bild:'Bild',video:'Video',t
 
 /* ---------- Erkennung im Hintergrund (läuft auf dem Server weiter) ---------- */
 const isPending=r=>r&&r.ai==='pending'&&Date.now()-(r.aiAt||0)<6*60*1000;
-async function startBg(id){try{await fn('process',{id})}catch(e){const r=S.docs[id];if(r){try{await put(id,{...r,ai:'error',aiErr:e.message||'Das hat nicht geklappt – bitte nochmal versuchen.'})}catch(_){}}}pollBg()}
+async function startBg(id){try{await fn('process',{id})}catch(e){const r=S.docs[id];if(r){try{await put(id,{...r,ai:'error',aiSeen:false,aiFailAt:Date.now(),aiErr:e.message||'Das hat nicht geklappt – bitte nochmal versuchen.'})}catch(_){}}}pollBg()}
 let pollT=null;
 function pollBg(){clearTimeout(pollT);const ids=Object.keys(S.docs).filter(k=>isPending(S.docs[k])||isTrPending(S.docs[k]));if(!ids.length||!S.user)return;
- pollT=setTimeout(async()=>{try{const {data}=await sb.from('recipes').select('id,data').in('id',ids);(data||[]).forEach(x=>{S.docs[x.id]=x.data});renderAll()}catch(e){}pollBg()},6000)}
+ pollT=setTimeout(async()=>{try{const {data}=await sb.from('recipes').select('id,data').in('id',ids);(data||[]).forEach(x=>{const was=S.docs[x.id];S.docs[x.id]=x.data;if(was&&was.ai==='pending'&&x.data.ai==='error')toast('KI hat „'+(x.data.title||'Rezept')+'“ nicht erkannt')});renderAll()}catch(e){}pollBg()},6000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollBg()});
 
 /* ---------- Detailansicht ---------- */
-function openDetail(id){S.openId=id;S.scale=null;renderDetail(id);openOv('#detail');$('#detailIn').scrollTop=0}
+function openDetail(id){const d0=S.docs[id];if(d0&&d0.ai==='error'&&!d0.aiSeen){S.docs[id]={...d0,aiSeen:true};put(id,S.docs[id]).catch(()=>{});setTimeout(renderAll,0)}S.openId=id;S.scale=null;renderDetail(id);openOv('#detail');$('#detailIn').scrollTop=0}
 function renderDetail(id){
  const r0={...S.docs[id],id};const L=window.I18N?I18N.lang:'de';const tv=r0.trans&&r0.trans[L];
  const T=!S.showOrig.has(id)?trOk(r0,L):null;void tv;
@@ -1180,7 +1186,7 @@ function renderDetail(id){
  q('#dDel').onclick=async()=>{if(await ask('Rezept löschen?','„'+(r.title||'Ohne Titel')+'“ wird endgültig gelöscht.','Löschen')){closeOv('#detail');try{await del(id);toast('Rezept gelöscht')}catch(e){toast('Löschen fehlgeschlagen')}}};
  if(q('#dCook'))q('#dCook').onclick=()=>openCook(r);
  q('#dTr').onclick=()=>translateRecipe(id);
- if(q('#dRetry'))q('#dRetry').onclick=async()=>{try{await put(id,{...S.docs[id],ai:'pending',aiAt:Date.now(),aiErr:null})}catch(e){}startBg(id)};
+ if(q('#dRetry'))q('#dRetry').onclick=async()=>{try{await put(id,{...S.docs[id],ai:'pending',aiAt:Date.now(),aiErr:null,aiSeen:null})}catch(e){}startBg(id)};
  if(q('#dAiSteps'))q('#dAiSteps').onclick=async()=>{const key=aiKey(id,cur);if(S.aiSteps[key])return;const b=q('#dAiSteps');b.disabled=true;b.textContent='KI rechnet …';
   try{const d=await fn('scale-steps',{from:base,to:cur,ingredients:(r.ingredients||[]).map(i=>({amount:i.amount||'',unit:i.unit||'',name:i.name||'',now:scaleAmt(i.amount,k)})),steps:(r.steps||[]).map(x=>x.text)});
    const a=d&&d.result&&d.result.steps;if(!Array.isArray(a))throw new Error('Keine Antwort');S.aiSteps[key]=a.map(String);renderDetail(id)}catch(e){b.disabled=false;b.textContent='Mit KI genauer anpassen';toast(e.message||'Hat nicht geklappt')}};
@@ -1459,7 +1465,7 @@ async function runAI(){
  try{
   const small=[];for(const b of imgs){small.push(await toB64(await shrink(b,1024,.8)))}
   const base=out.textContent.replace(/ …$/,'');const t0=Date.now();const tick=setInterval(()=>{if(!E||E.ai!==ctl){clearInterval(tick);return}const sec=Math.round((Date.now()-t0)/1000);out.textContent=(window.I18N?I18N.t(base+' …'):base+' …')+' '+sec+' s'},1000);
-  let data;try{data=await fn('extract',{caption:cap.slice(0,12000),title:E.title||'',url,videoPath,images:small})}finally{clearInterval(tick)}
+  let data;try{for(let t=0;;t++){try{data=await fn('extract',{caption:cap.slice(0,12000),title:E.title||'',url,videoPath,images:small});break}catch(e){if(t>=3||!E||E.ai!==ctl)throw e;out.textContent='Das hat nicht geklappt – neuer Versuch '+(t+2)+' von 4 …';await new Promise(ok=>setTimeout(ok,3000*(t+1)))}}}finally{clearInterval(tick)}
   if(!E||E.ai!==ctl)return;
   if(data&&data.error==='no_key'){out.innerHTML='<span class="warn">Die KI ist noch nicht eingerichtet.</span> Es fehlt der API-Schlüssel auf dem Server.';return}
   const res=data&&data.result;
@@ -1479,7 +1485,7 @@ async function runAI(){
   const miss=(res.missing||[]).map(String).filter(Boolean);const noAmt=ings.filter(i=>!i.amount).length;
   const U=data.used||{};E.aiNote=`Von der KI erkannt aus ${[cap?'Beschreibung':'',U.youtube?'YouTube-Video':'',U.page?'Website':'',(U.video||videoPath)?'Video mit Ton':'',imgs.length?'Bildern':''].filter(Boolean).join(', ')}: ${ings.length} Zutaten${noAmt?`, davon ${noAmt} ohne Mengenangabe`:''}.${miss.length?' Unklar: '+miss.slice(0,4).join('; ')+'.':''} Bitte kurz mit dem Video vergleichen.`;
   renderEditor();toast('Rezept erkannt – bitte prüfen');
- }catch(e){if(!E)return;out.innerHTML='<span class="warn">'+esc(e.message||'Das hat nicht geklappt')+'</span> – bitte nochmal versuchen.'}
+ }catch(e){if(!E)return;out.innerHTML='<span class="warn">'+esc(e.message||'Das hat nicht geklappt')+'</span> – auch nach 4 Versuchen nicht geschafft. Bitte später nochmal versuchen.'}
  finally{const b=$('#eAI');if(b){b.disabled=false;b.textContent='Rezept erkennen'}}
 }
 async function toRef(blob){
