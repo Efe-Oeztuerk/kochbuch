@@ -33,6 +33,9 @@ const guessLang = (r: any) => {
 };
 const b64 = (buf: Uint8Array) => { let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s); };
 
+const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+const RETRIES = 3; // bei einem KI-Fehler bis zu 3-mal neu versuchen (insgesamt 4 Versuche)
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const auth = req.headers.get("Authorization") ?? "";
@@ -97,10 +100,18 @@ Deno.serve(async (req) => {
         if (data && data.size < 3_000_000) images.push(b64(new Uint8Array(await data.arrayBuffer())));
       }
       const videoPath = typeof r.video === "string" && r.video.startsWith(user.id + "/") ? r.video : null;
-      const ex = await call("extract", { caption: caption.slice(0, 12000), title, url, videoPath, images });
+      // deno-lint-ignore no-explicit-any
+      let ex: any = null;
+      for (let t = 0; t <= RETRIES; t++) {
+        try { ex = await call("extract", { caption: caption.slice(0, 12000), title, url, videoPath, images }); } catch (e) { ex = { error: String(e) }; }
+        // Ein Ergebnis (auch „kein Rezept“) ist eine Antwort der KI; nur echte Fehler werden wiederholt.
+        if (ex?.result || ex?.error === "no_key" || !ex?.error) break;
+        console.error("extract Versuch " + (t + 1), String(ex.error));
+        if (t < RETRIES) await wait(4000 * (t + 1));
+      }
       const res = ex?.result;
       if (!res || res.found === false || !Array.isArray(res.ingredients) || !res.ingredients.length) {
-        await save((cur) => ({ ...cur, caption: cur.caption || caption, thumb: cur.thumb || thumb, cover: cur.cover || (cur.video ? null : thumb), ai: "error", aiErr: ex?.error || "Kein Rezept gefunden – Screenshots der Zutaten hochladen oder selbst eintragen." }));
+        await save((cur) => ({ ...cur, caption: cur.caption || caption, thumb: cur.thumb || thumb, cover: cur.cover || (cur.video ? null : thumb), ai: "error", aiSeen: false, aiFailAt: Date.now(), aiErr: ex?.error ? "Die KI hat es nach 4 Versuchen nicht geschafft (" + String(ex.error).slice(0, 120) + "). Bitte später nochmal versuchen." : "Kein Rezept gefunden – Screenshots der Zutaten hochladen oder selbst eintragen." }));
         return;
       }
       // deno-lint-ignore no-explicit-any
@@ -115,7 +126,7 @@ Deno.serve(async (req) => {
       const miss = (res.missing || []).map(String).filter(Boolean);
       const aiNote = `Von der KI erkannt aus ${from}: ${ings.length} Zutaten${noAmt ? `, davon ${noAmt} ohne Mengenangabe` : ""}.${miss.length ? " Unklar: " + miss.slice(0, 4).join("; ") + "." : ""} Bitte kurz mit dem Video vergleichen.`;
       await save((cur) => {
-        const out = { ...cur, ai: null, aiErr: null, caption: cur.caption || caption, thumb: cur.thumb || thumb, dish: res.dish ? String(res.dish).slice(0, 200) : cur.dish || "" };
+        const out = { ...cur, ai: null, aiErr: null, aiSeen: null, aiFailAt: null, caption: cur.caption || caption, thumb: cur.thumb || thumb, dish: res.dish ? String(res.dish).slice(0, 200) : cur.dish || "" };
         // Nur leere Felder füllen – was der Nutzer inzwischen selbst eingetragen hat, bleibt.
         if (!(cur.ingredients || []).length) { out.ingredients = ings; out.aiNote = aiNote; }
         if (!(cur.steps || []).length && steps.length) out.steps = steps;
@@ -131,7 +142,7 @@ Deno.serve(async (req) => {
       await translate(false).catch((e) => console.error("translate", String(e)));
     } catch (e) {
       console.error("process", String(e));
-      await save((cur) => ({ ...cur, ai: "error", aiErr: "Das hat nicht geklappt – bitte nochmal versuchen." }));
+      await save((cur) => ({ ...cur, ai: "error", aiSeen: false, aiFailAt: Date.now(), aiErr: "Das hat nicht geklappt – bitte nochmal versuchen." }));
     }
   };
   EdgeRuntime.waitUntil(work());
