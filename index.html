@@ -623,6 +623,58 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
  [data-design=heft] .ing li{grid-template-columns:22px minmax(4em,28%) minmax(0,1fr)}
 }
 </style>
+<style id="clean">
+/* ===== Aufgeräumt: ruhig, flach, wenig Farbe – nur Rezeptheft ===== */
+:root[data-design=heft]{--bg:light-dark(#faf8f5,#171513);--card:light-dark(#fff,#201d1a);--ink:light-dark(#26211d,#f1ece5);--mut:light-dark(#7a7068,#a69d93);--acc:light-dark(#b5432b,#e07a62);--acc2:light-dark(#5c6b2a,#b5c27a);--onacc:light-dark(#fff,#171513);--line:light-dark(#e9e4dc,#322d28);--soft:light-dark(#f2eee8,#292521);--rad:10px;--fh:'Fraunces',Georgia,serif}
+[data-design=heft] .top{background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
+[data-design=heft] .brand svg{display:none}
+[data-design=heft] .brand h1{font-size:22px!important;font-weight:600;letter-spacing:-.01em}
+[data-design=heft] .btn{border-radius:var(--rad);box-shadow:none;font-weight:600}
+[data-design=heft] .btn.pri,[data-design=heft] .dcook .btn{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+[data-design=heft] .dcook .btn{border-radius:var(--rad)}
+[data-design=heft] .search{border-radius:var(--rad);box-shadow:none;background:var(--soft);border-color:transparent}
+[data-design=heft] .search:focus-within{background:var(--card);border-color:var(--ink)}
+[data-design=heft] .chip{border-radius:8px;background:transparent;border-color:var(--line);font-weight:500;min-height:34px}
+[data-design=heft] .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+[data-design=heft] .fsep{text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:600}
+[data-design=heft] .quick{gap:8px;padding-top:12px}
+[data-design=heft] .qb{flex-direction:row;width:auto;gap:0;border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:34px;align-items:center;font-size:14px;font-weight:500;background:transparent;color:var(--ink);white-space:nowrap}
+[data-design=heft] .qb i{display:none}
+[data-design=heft] .qb[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+[data-design=heft] .greet:not([hidden]){margin:8px 0 12px}
+[data-design=heft] .greet h2{font-size:clamp(26px,6.5vw,34px);font-weight:600}
+[data-design=heft] .greet p{font-size:14px}
+[data-design=heft] .row h2,[data-design=heft] .ghead h2{font-size:19px;font-weight:600}
+[data-design=heft] .ghead select{border-radius:8px;background:transparent;font-weight:500}
+[data-design=heft] .grid{gap:24px 14px}
+[data-design=heft] .ph{border-radius:12px;box-shadow:none;aspect-ratio:1/1}
+[data-design=heft] .cb{padding-top:8px}
+[data-design=heft] .cb h3{font-size:16px;font-weight:600}
+[data-design=heft] .src{font-weight:500;font-size:12.5px}
+[data-design=heft] .tag{border-radius:6px;background:var(--soft)}
+[data-design=heft] .potd{border-radius:12px;box-shadow:none}
+[data-design=heft] .bnav{border-radius:0;box-shadow:none;background:var(--bg)}
+[data-design=heft] .bnav button{font-weight:500}
+[data-design=heft] .bnav button[aria-pressed=true]{color:var(--ink)}
+[data-design=heft] .bnav .fab{background:var(--ink);color:var(--bg);box-shadow:none;width:52px;height:52px;min-height:52px;margin-top:-10px;border-radius:14px}
+[data-design=heft] .bnav .fab svg{width:24px;height:24px}
+[data-design=heft] .shead h2{font-size:clamp(24px,6vw,30px);font-weight:600}
+[data-design=heft] .dhero{border-radius:12px;box-shadow:none}
+[data-design=heft] .gal img{border-radius:10px}
+[data-design=heft] .stat{border-radius:8px;background:transparent;font-weight:500}
+[data-design=heft] .stat svg{color:var(--mut)}
+[data-design=heft] .fact{border-radius:8px;background:transparent}
+[data-design=heft] .cols h3{font-size:21px;font-weight:600}
+[data-design=heft] .cols>section:first-child{background:var(--soft);border-radius:12px;box-shadow:none}
+[data-design=heft] .ing li::before{border-radius:4px}
+[data-design=heft] .steps li::before{background:transparent;color:var(--ink);border:1px solid var(--ink);font-weight:600;font-size:14px}
+[data-design=heft] .dopt,[data-design=heft] .notes,[data-design=heft] .ainote{border-radius:10px}
+[data-design=heft] .toast{border-radius:10px}
+[data-design=heft] .btn.sm{border-radius:8px}
+[data-design=heft] .x{border-radius:10px;background:transparent}
+[data-design=heft] .row h2,[data-design=heft] .ghead h2{font-size:17px}
+[data-design=heft] .brand h1,[data-design=heft] .row h2,[data-design=heft] .ghead h2,[data-design=heft] .cb h3{font-weight:600}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="/config.js"></script>
 
